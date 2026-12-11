@@ -27,7 +27,7 @@ def test_production_path_accepts_100_class_checkpoints(tmp_path):
     logits = tmp_path / "logits100"
     out = tmp_path / "out100"
     rt._synthetic_checkpoints(
-        logits, n_traces=2, epochs=3, k=100, n_val=2000, n_test=2000, seed=101
+        logits, n_traces=2, epochs=3, k=100, n_val=5000, n_test=5000, seed=101
     )
 
     result = rt.run(
@@ -36,8 +36,8 @@ def test_production_path_accepts_100_class_checkpoints(tmp_path):
         aggregation="pooled",
         warmup=rt.protocol.warmup_none(),
         expect_classes=100,
-        expect_val=2000,
-        expect_test=2000,
+        expect_val=5000,
+        expect_test=5000,
         synthetic=False,
         quiet=True,
     )
@@ -47,7 +47,7 @@ def test_production_path_accepts_100_class_checkpoints(tmp_path):
     assert result["manifest"]["n_checkpoints_kept"] == 6
     assert len(result["records"]) == 6
     assert len(result["correlations"]) == len(rt.protocol.TABLE1_PAIRS) == 24
-    assert all(rec.n == 2000 for rec in result["records"])
+    assert all(rec.n == 5000 for rec in result["records"])
 
 
 def test_production_cli_rejects_10_class_checkpoints(tmp_path, capsys):

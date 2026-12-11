@@ -241,3 +241,45 @@ def test_b2_unexpected_bugs_are_not_swallowed(tmp_path, monkeypatch):
     tmp_path.joinpath("logits").mkdir()
     with pytest.raises(KeyError):
         _main(tmp_path / "logits", tmp_path / "out")
+
+
+# --- B3: the real-data path requires the paper's exact sizes -------------------------
+
+
+def test_b3_real_path_rejects_non_paper_test_size():
+    with pytest.raises(P.UnresolvedDecision, match="5000 test examples; got n_test=2000"):
+        P.validate_evaluation_config(n_test=2000, n_classes=100)
+    with pytest.raises(P.UnresolvedDecision, match="got n_test=6000"):
+        P.validate_evaluation_config(n_test=6000, n_classes=100)
+
+
+def test_b3_real_path_rejects_non_paper_validation_size():
+    with pytest.raises(P.UnresolvedDecision, match="got n_val=2000"):
+        P.validate_evaluation_config(n_val=2000)
+
+
+def test_b3_real_path_still_rejects_non_paper_class_count():
+    with pytest.raises(P.UnresolvedDecision, match="100 classes; got n_classes=10"):
+        P.validate_evaluation_config(n_classes=10)
+
+
+def test_b3_synthetic_path_may_use_fixture_sizes():
+    P.validate_evaluation_config(n_test=2000, n_val=2000, n_classes=10,
+                                 enforce_paper_contract=False)
+    with pytest.raises(P.UnresolvedDecision, match="needs at least"):
+        P.validate_evaluation_config(n_test=100, enforce_paper_contract=False)
+
+
+def test_b3_cli_rejects_2000_row_real_checkpoints(tmp_path, capsys):
+    logits = tmp_path / "logits"
+    rt._synthetic_checkpoints(logits, n_traces=1, epochs=3, k=100, n_val=2000, n_test=2000)
+    code = rt.main(["--logits-dir", str(logits), "--out", str(tmp_path / "o"),
+                    "--aggregation", "pooled", "--expect-test", "2000",
+                    "--expect-val", "2000", "--quiet"])
+    assert code == rt.EXIT_PROTOCOL
+    assert "got n_test=2000" in capsys.readouterr().err
+    # ...and with the default expectations the data check rejects them too.
+    code = rt.main(["--logits-dir", str(logits), "--out", str(tmp_path / "o2"),
+                    "--aggregation", "pooled", "--quiet"])
+    assert code == rt.EXIT_MISSING_ARTIFACTS
+    assert "expected 5000" in capsys.readouterr().err

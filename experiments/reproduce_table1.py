@@ -137,8 +137,9 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
 
     protocol.validate_evaluation_config(
         n_test=expect_test,
+        n_val=expect_val,
         n_classes=expect_classes,
-        enforce_paper_classes=not synthetic,
+        enforce_paper_contract=not synthetic,
     )
     protocol.verify_decisions()
     protocol.verify_assumptions()

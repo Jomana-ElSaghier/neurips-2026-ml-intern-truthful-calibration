@@ -330,15 +330,18 @@ def validate_evaluation_config(
     specs: dict[str, tuple[str, str, int]] | None = None,
     *,
     n_test: int = PAPER["n_test"],
+    n_val: int = PAPER["n_val"],
     n_classes: int = PAPER["n_classes"],
-    enforce_paper_classes: bool = True,
+    enforce_paper_contract: bool = True,
 ) -> None:
     """Validate a metric grid against a dataset before any evaluation runs.
 
-    `enforce_paper_classes=True` is the reproduction path: CIFAR-100's 100
-    classes are a paper constant, not a tunable. The synthetic self-check
-    passes `False` and its own 10-class fixture, and is stamped synthetic in
-    the manifest; that path is plumbing, never a Table 1 result.
+    `enforce_paper_contract=True` is the reproduction path. CIFAR-100's 100
+    classes and the 5,000/5,000 validation/test split (Appendix F, p22) are
+    paper constants, not tunables, so any other size is rejected (B3). The
+    synthetic self-check passes `False` with its own fixture sizes and is
+    stamped synthetic in the manifest; that path is plumbing, never a Table 1
+    result.
     """
     specs = METRIC_SPECS if specs is None else dict(specs)
     for name in specs:
@@ -353,12 +356,22 @@ def validate_evaluation_config(
             f"the paper's largest bin count needs at least {max(PAPER['bin_counts'])} test "
             f"examples; got n_test={n_test}"
         )
-    if enforce_paper_classes and int(n_classes) != PAPER["n_classes"]:
-        raise UnresolvedDecision(
-            f"the paper uses {PAPER['n_classes']} classes; got n_classes={n_classes}"
-        )
     if int(n_classes) < 2:
         raise UnresolvedDecision(f"need at least 2 classes, got n_classes={n_classes}")
+    if enforce_paper_contract:
+        if int(n_classes) != PAPER["n_classes"]:
+            raise UnresolvedDecision(
+                f"the paper uses {PAPER['n_classes']} classes; got n_classes={n_classes}"
+            )
+        if int(n_test) != PAPER["n_test"]:
+            raise UnresolvedDecision(
+                f"the paper evaluates on {PAPER['n_test']} test examples; got n_test={n_test}"
+            )
+        if int(n_val) != PAPER["n_val"]:
+            raise UnresolvedDecision(
+                f"the paper fits temperature on {PAPER['n_val']} validation examples; "
+                f"got n_val={n_val}"
+            )
 
 
 def _is_integer_epoch(value) -> bool:
