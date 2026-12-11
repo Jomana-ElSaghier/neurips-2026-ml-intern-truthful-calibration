@@ -2,7 +2,8 @@
 
 **Paper:** arXiv:2510.06388v2, *Truthful Calibration Errors for Multi-Class Prediction*.
 **Repository:** `Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration`, default branch `main`.
-**Approved:** E1-E10 on 2026-12-10 (Stage 5 authorisation). E11-E16 remain open.
+**Approved:** E1-E10 on 2026-12-10 (Stage 5 authorisation). E11-E12 on 2026-12-12 (Stage 10
+authorisation). E13-E16 remain open.
 
 Status labels: **[Paper]** stated in v2 at the cited page; **[Inf]** strong inference, not written in the paper; **[Assume]** chosen by the team.
 
@@ -21,18 +22,29 @@ Status labels: **[Paper]** stated in v2 at the cited page; **[Inf]** strong infe
 | E9 | Temperature fit | 1-D convex solve in `beta = 1/T`; L-BFGS-B (SciPy, `ftol` disabled); Brent root of `f'` as cross-check (recorded, not substituted); convergence `|f'| <= 1e-8`; report `log T`; flag bound hits. Settings: `beta in [0, 1e4]` (so `T >= 1e-4`; `beta = 0` is the degenerate uniform limit), start `beta = 1`, `maxiter = 500` | [Paper] p22 for the objective and method; settings [Assume] |
 | E10 | Correct S1-1 LinECE | `(1/n) * sum_B ||sum_{i in B}(u_i - phi(y_i))||_1` - **norm of the per-bin sum** | [Paper] Def. 2.1 p5 |
 
+## Pooling and warm-up (approved 2026-12-12, team conventions)
+
+These two are **not** author-confirmed. They are our conventions, chosen from evidence gathered in
+Stage 9 (`docs/STAGE9_BINNING_SENSITIVITY.md`) and pinned by `DECISIONS_SHA256` with E1-E10. Both
+must be labelled as ours in every table, manifest and caption.
+
+| ID | Decision | Value | Status | Why this value |
+|---|---|---|---|---|
+| E11 | Aggregation | **pooled** Spearman is the primary default; `per_trace_mean` retained as a sensitivity arm | [Assume] | Pooled agreed better with the printed values for all six Stage 9 convention families (mean abs delta 0.2032 vs 0.2581). The paper never says which it used. |
+| E12 | Warm-up filter | drop checkpoints with **test-split classification error `> 0.6`**; `--warmup none` and `--warmup drop_first` survive as sensitivity arms | [Assume] mechanism [Paper], threshold ours | Appendix F p22 says warm-up epochs are filtered by classification error but names no threshold. Stage 9 grid: mean abs delta falls 0.2032 -> 0.0973 and rank agreement with the 24 printed values rises 0.760 -> 0.955 across thresholds 0.5-0.6. |
+
+Filtering on the **test** split is mildly optimistic; that choice is recorded separately as
+`A-WARMUP-SPLIT` so it can be swapped for a validation-split arm without touching E12.
+
 ## Explicitly not implemented
 
 - **E13, the +/- uncertainty procedure.** Not approved, not guessed. There is no `--pm` flag and no computed interval. `manifest.json` records `uncertainty: null` and `contains_uncertainty: false`; the only +/- in any output is the paper's printed value, in `correlations.csv` column `paper_pm`.
-- **E12, the warm-up filter.** Default `--warmup none`, recorded as an assumption in every manifest. The only other option is `drop_first:<n>`. The paper filters by classification error, but gives no threshold, so an error-threshold filter is **not** implemented: picking a threshold is a methodology decision.
-- **E11, pooling.** No default. The CLI requires `--aggregation pooled` or `--aggregation per_trace_mean`, and every correlation row is labelled with the choice. `per_trace_mean` lists any trace it skips (fewer than 3 checkpoints) in the row's notes.
+- **E14/E15/E16** (validation-gate thresholds, secondary analyses, success criteria) have no defaults.
 
 ## Still open (do not implement as if known)
 
 | ID | Question |
 |---|---|
-| E11 | pooled vs per-trace Spearman |
-| E12 | warm-up rule and the split it uses |
 | E13 | +/- method and resampling unit |
 | E14 | validation gates (implemented as tests; acceptance thresholds pending) |
 | E15 | secondary analyses |
@@ -46,6 +58,11 @@ else is rejected before evaluation. Exit codes: `0` ok, `2` unresolved decision
 or approved-decision drift, `3` missing or malformed checkpoints, `4` a metric,
 temperature fit, correlation or report could not be computed.
 
-`src/protocol.py` stores the SHA-256 of the approved E1-E10 texts as a literal
+`src/protocol.py` stores the SHA-256 of the approved E1-E12 texts as a literal
 (`DECISIONS_SHA256`). Editing an approved decision fails `verify_decisions()`
 until the literal is updated in the same reviewed change.
+
+> Stage 10 note: `src/protocol.py` was re-emitted in commit `17038c3` with uniform 4-space
+> indentation while adding E11/E12 (an earlier attempt in `042efc1` did not import). The semantic
+> change is the E11/E12 rows, `WARMUP_THRESHOLD`, `warmup_err_threshold`, `WarmupPolicy.keep_record`,
+> the `ProtocolConfig` defaults and the assumption registry; the pinned digest is `e456be51...`.
