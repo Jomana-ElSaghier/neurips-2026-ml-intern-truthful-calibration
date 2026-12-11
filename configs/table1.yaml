@@ -1,83 +1,205 @@
-schema_version: 1
+schema_version: 2
 source: "arXiv:2510.06388v2, Table 1, p.22, within-model column"
 pool: within_model_mobilenetv3_small_100
-uncertainty: not_implemented   # E13 unapproved
+uncertainty: not_implemented   # E13 unresolved; paper_pm is the paper's printed value
+# All 24 within-model rows, in the paper's order. Must equal src/protocol.py
+# TABLE1_WITHIN (enforced by tests/test_config_consistency.py). No code reads
+# this file; it is a human-readable mirror.
+# metric: protocol.METRIC_SPECS key (or err); x/y: lower-case slugs used by
+# the schema-1 version of this file.
+# target: carried over from schema 1 for its 13 rows. Its meaning is not
+# documented anywhere in the repository, so the 11 rows added in schema 2 are
+# left unclassified (null) rather than guessed.
 rows:
-  - id: ce__lincecw_qua_5
-    x: err
-    y: lincecw_qua_5
-    paper_rho: 0.884
-    paper_pm: 0.007
-    target: true
-  - id: ce__confece_fix_5
-    x: err
-    y: confece_fix_5
-    paper_rho: -0.277
-    paper_pm: 0.030
-    target: true
-  - id: ce__confce_qua_5
-    x: err
-    y: confce_qua_5
-    paper_rho: -0.121
-    paper_pm: 0.032
-    target: true
-  - id: lincecw_qua_2000__lincecw_qua_5
-    x: lincecw_qua_2000
-    y: lincecw_qua_5
-    paper_rho: 0.895
-    paper_pm: 0.007
-    target: true
-  - id: confece_fix_2000__confece_fix_5
-    x: confece_fix_2000
-    y: confece_fix_5
-    paper_rho: -0.285
-    paper_pm: 0.030
-    target: true
-  - id: ce__lincecw_qua_2000
-    x: err
-    y: lincecw_qua_2000
-    paper_rho: 0.994
-    paper_pm: 0.000
-    target: false
-  - id: ce__lincecw_qua_20
-    x: err
-    y: lincecw_qua_20
-    paper_rho: 0.887
-    paper_pm: 0.007
-    target: false
   - id: ce__confece_fix_2000
+    a: "err"
+    b: "ConfECE(fix,2000)"
     x: err
     y: confece_fix_2000
     paper_rho: 0.972
     paper_pm: 0.002
     target: false
   - id: ce__confece_fix_20
+    a: "err"
+    b: "ConfECE(fix,20)"
     x: err
     y: confece_fix_20
     paper_rho: -0.009
     paper_pm: 0.033
     target: false
+  - id: ce__confece_fix_5
+    a: "err"
+    b: "ConfECE(fix,5)"
+    x: err
+    y: confece_fix_5
+    paper_rho: -0.277
+    paper_pm: 0.030
+    target: true
+  - id: confece_fix_2000__confece_fix_20
+    a: "ConfECE(fix,2000)"
+    b: "ConfECE(fix,20)"
+    x: confece_fix_2000
+    y: confece_fix_20
+    paper_rho: -0.006
+    paper_pm: 0.033
+    target: null
+  - id: confece_fix_2000__confece_fix_5
+    a: "ConfECE(fix,2000)"
+    b: "ConfECE(fix,5)"
+    x: confece_fix_2000
+    y: confece_fix_5
+    paper_rho: -0.285
+    paper_pm: 0.030
+    target: true
+  - id: confece_fix_20__confece_fix_5
+    a: "ConfECE(fix,20)"
+    b: "ConfECE(fix,5)"
+    x: confece_fix_20
+    y: confece_fix_5
+    paper_rho: 0.660
+    paper_pm: 0.019
+    target: null
   - id: ce__confce_qua_2000
+    a: "err"
+    b: "ConfCE(qua,2000)"
     x: err
     y: confce_qua_2000
     paper_rho: 0.966
     paper_pm: 0.002
     target: false
   - id: ce__confce_qua_20
+    a: "err"
+    b: "ConfCE(qua,20)"
     x: err
     y: confce_qua_20
     paper_rho: 0.045
     paper_pm: 0.033
     target: false
-  - id: lincecw_qua_20__lincecw_qua_5
-    x: lincecw_qua_20
-    y: lincecw_qua_5
-    paper_rho: 0.997
+  - id: ce__confce_qua_5
+    a: "err"
+    b: "ConfCE(qua,5)"
+    x: err
+    y: confce_qua_5
+    paper_rho: -0.121
+    paper_pm: 0.032
+    target: true
+  - id: confce_qua_2000__confce_qua_20
+    a: "ConfCE(qua,2000)"
+    b: "ConfCE(qua,20)"
+    x: confce_qua_2000
+    y: confce_qua_20
+    paper_rho: 0.070
+    paper_pm: 0.033
+    target: null
+  - id: confce_qua_2000__confce_qua_5
+    a: "ConfCE(qua,2000)"
+    b: "ConfCE(qua,5)"
+    x: confce_qua_2000
+    y: confce_qua_5
+    paper_rho: -0.115
+    paper_pm: 0.032
+    target: null
+  - id: confce_qua_20__confce_qua_5
+    a: "ConfCE(qua,20)"
+    b: "ConfCE(qua,5)"
+    x: confce_qua_20
+    y: confce_qua_5
+    paper_rho: 0.652
+    paper_pm: 0.019
+    target: null
+  - id: ce__confcecorr_qua_2000
+    a: "err"
+    b: "ConfCEcorr(qua,2000)"
+    x: err
+    y: confcecorr_qua_2000
+    paper_rho: 0.998
     paper_pm: 0.000
-    target: false
+    target: null
+  - id: ce__confcecorr_qua_20
+    a: "err"
+    b: "ConfCEcorr(qua,20)"
+    x: err
+    y: confcecorr_qua_20
+    paper_rho: 0.691
+    paper_pm: 0.017
+    target: null
   - id: ce__confcecorr_qua_5
+    a: "err"
+    b: "ConfCEcorr(qua,5)"
     x: err
     y: confcecorr_qua_5
     paper_rho: 0.272
     paper_pm: 0.031
+    target: false
+  - id: confcecorr_qua_2000__confcecorr_qua_20
+    a: "ConfCEcorr(qua,2000)"
+    b: "ConfCEcorr(qua,20)"
+    x: confcecorr_qua_2000
+    y: confcecorr_qua_20
+    paper_rho: 0.695
+    paper_pm: 0.017
+    target: null
+  - id: confcecorr_qua_2000__confcecorr_qua_5
+    a: "ConfCEcorr(qua,2000)"
+    b: "ConfCEcorr(qua,5)"
+    x: confcecorr_qua_2000
+    y: confcecorr_qua_5
+    paper_rho: 0.272
+    paper_pm: 0.031
+    target: null
+  - id: confcecorr_qua_20__confcecorr_qua_5
+    a: "ConfCEcorr(qua,20)"
+    b: "ConfCEcorr(qua,5)"
+    x: confcecorr_qua_20
+    y: confcecorr_qua_5
+    paper_rho: 0.642
+    paper_pm: 0.020
+    target: null
+  - id: ce__lincecw_qua_2000
+    a: "err"
+    b: "LinCEcw(qua,2000)"
+    x: err
+    y: lincecw_qua_2000
+    paper_rho: 0.994
+    paper_pm: 0.000
+    target: false
+  - id: ce__lincecw_qua_20
+    a: "err"
+    b: "LinCEcw(qua,20)"
+    x: err
+    y: lincecw_qua_20
+    paper_rho: 0.887
+    paper_pm: 0.007
+    target: false
+  - id: ce__lincecw_qua_5
+    a: "err"
+    b: "LinCEcw(qua,5)"
+    x: err
+    y: lincecw_qua_5
+    paper_rho: 0.884
+    paper_pm: 0.007
+    target: true
+  - id: lincecw_qua_2000__lincecw_qua_20
+    a: "LinCEcw(qua,2000)"
+    b: "LinCEcw(qua,20)"
+    x: lincecw_qua_2000
+    y: lincecw_qua_20
+    paper_rho: 0.899
+    paper_pm: 0.006
+    target: null
+  - id: lincecw_qua_2000__lincecw_qua_5
+    a: "LinCEcw(qua,2000)"
+    b: "LinCEcw(qua,5)"
+    x: lincecw_qua_2000
+    y: lincecw_qua_5
+    paper_rho: 0.895
+    paper_pm: 0.007
+    target: true
+  - id: lincecw_qua_20__lincecw_qua_5
+    a: "LinCEcw(qua,20)"
+    b: "LinCEcw(qua,5)"
+    x: lincecw_qua_20
+    y: lincecw_qua_5
+    paper_rho: 0.997
+    paper_pm: 0.000
     target: false

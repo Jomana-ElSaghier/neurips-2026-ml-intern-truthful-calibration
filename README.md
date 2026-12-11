@@ -23,7 +23,9 @@ Table 1 (p22).
 ## Environment
 
 The audited interpreter is CPython **3.12** (the lock was generated with
-3.12.16). Runtime needs only NumPy, SciPy and PyYAML; tests additionally need
+3.12.16). The code imports only NumPy and SciPy. PyYAML is listed in the
+runtime requirements but is used only by `tests/test_config_consistency.py`,
+which keeps `configs/*.yaml` in sync with the code; tests additionally need
 pytest and Hypothesis.
 
 ```bash
@@ -49,12 +51,26 @@ pytest, and vice versa.
 python experiments/reproduce_table1.py \
   --self-check --out results/self-check --aggregation pooled
 
-# Real evaluation: supply ' <trace>__epochNNN.npz' checkpoints with
-# val_logits, val_labels, test_logits and test_labels (CIFAR-100: 100 classes,
-# 5000 validation and 5000 test rows).
+# Real evaluation: supply '<trace>__epochNNN.npz' checkpoints with
+# val_logits, val_labels, test_logits and test_labels. The real path requires
+# exactly 100 classes, 5000 validation and 5000 test rows; other sizes are
+# rejected.
 python experiments/reproduce_table1.py \
   --logits-dir data/checkpoints --out results/table1 --aggregation pooled
 ```
+
+Exit codes: `0` ok, `2` unresolved decision or approved-decision drift, `3`
+missing or malformed checkpoints, `4` a metric, fit, correlation or report
+could not be computed.
+
+Outputs: `metrics.csv` (one row per checkpoint), `correlations.csv` (24 rows,
+reproduced rho beside the paper's rho and +/-), and `manifest.json` (protocol,
+assumptions, every temperature fit with log T and a Brent cross-check, and the
+SHA-256 of every input checkpoint; no absolute paths).
+
+The temperature is fitted on validation logits and labels only; tests check
+that changing test labels or test logits leaves every fitted temperature
+unchanged.
 
 `--aggregation` is required because the paper does not state whether its
 Spearman calculation was pooled or per-trace (E11). `--warmup` defaults to

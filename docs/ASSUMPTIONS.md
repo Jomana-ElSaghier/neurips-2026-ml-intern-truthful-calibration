@@ -1,7 +1,8 @@
 # Confirmed definitions vs implementation assumptions
 
-Behaviours tagged here are encoded in code docstrings and printed into every run's
-`config_resolved.json`, so no result can be read without them.
+Behaviours tagged here are encoded in code docstrings and recorded in every run's
+`manifest.json` (protocol metadata, assumption registry, fit settings and every
+temperature fit), so no result can be read without them.
 
 ## Confirmed [Paper] - implemented verbatim
 
@@ -30,7 +31,8 @@ Behaviours tagged here are encoded in code docstrings and printed into every run
 ## Assumptions [Assume] - config-switchable, printed per run
 
 - tie policy (E4), boundary convention (E3), argmax rule (E6);
-- L-BFGS bounds `T in [1e-3, 1e3]`, init `T = 1`, `|f'| < 1e-8` (E9);
+- L-BFGS-B on `beta = 1/T` with bounds `beta in [0, 1e4]` (`T >= 1e-4`), init `beta = 1`, convergence `|f'| <= 1e-8`, Brent cross-check, `log T` reported (E9);
+- degenerate fit (`beta = 0`): probabilities are the uniform limit and the predicted class is the logit argmax (E6, Stage 6 B1). Its confidence and classwise metrics are computed on fully tied reports, so their quantile bins depend on the tie policy (open question below);
 - float64 compute, logits fp32-or-better (E7);
 - for d>1 reports the caller supplies the `BinAssignment`; the project only bins scalar columns, so no canonical vector binning is invented.
 
@@ -40,7 +42,8 @@ Behaviours tagged here are encoded in code docstrings and printed into every run
 - the +/- procedure, its resampling unit and N per row (D6);
 - pooled vs per-trace Spearman (D5);
 - the identity of the Fig. 2 / Fig. 4 x-axis (D7);
-- whether the plotted pool equals Table 1's pool.
+- whether the plotted pool equals Table 1's pool;
+- whether degenerate (uniform-limit) checkpoints belong in the Table 1 pool at all, or are removed by the paper's warm-up filter.
 
 ## Out of scope for this stage
 

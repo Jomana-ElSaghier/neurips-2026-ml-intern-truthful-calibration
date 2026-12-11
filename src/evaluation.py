@@ -8,7 +8,8 @@ Assumptions, stated rather than buried
 --------------------------------------
 E6   One argmax rule (lowest index on ties) produces r_i, c_i, z_i and err
      from a single float64 array, so ConfCE^corr - ConfCE = err/n holds
-     exactly (C3).
+     exactly (C3). Single exception: a degenerate temperature fit (uniform
+     limit) takes r from the logits, see `predict` (Stage 6, B1).
 E4   Quantile ties use a seeded uniform key by default; `stable_index` is the
      sensitivity arm. Both are deterministic for a fixed seed.
 E3   Fixed-bin conventions live in metrics.assign_fixed (right-closed, 0 in
@@ -19,6 +20,7 @@ Deliberately unresolved, never defaulted
 ----------------------------------------
 E11  Checkpoint aggregation. `correlate` has no default: the caller names
      "pooled" or "per_trace_mean". The paper states neither (Stage 2, E11).
+     `per_trace_mean` reports every trace it skips (Stage 6, B4).
 E12  Warm-up filtering. This module does not filter. Records keep `trace` and
      `epoch` so the caller can apply an explicit policy; no rule is assumed.
 E13  Uncertainty. No interval is produced anywhere in this module.
