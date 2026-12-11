@@ -1,4 +1,6 @@
-schema_version: 1
+schema_version: 2
+# Human-readable mirror of the code. No module reads this file; the values
+# below are checked against src/ by tests/test_config_consistency.py.
 paper: arXiv:2510.06388v2
 decisions_approved_on: 2026-12-10
 decisions:
@@ -36,6 +38,9 @@ decisions:
     argmax:
       ties: lowest_index
       single_source_array: true
+      # Degenerate temperature fit only (beta = 0, uniform limit): r is the
+      # logit argmax, which every finite positive T preserves (Stage 6, B1).
+      degenerate_fit_argmax: logits
     status: assumed
   E7:
     precision:
@@ -49,11 +54,12 @@ decisions:
   E9:
     temperature:
       parameter: beta_equals_inverse_T
-      optimizer: L-BFGS-B
-      cross_check: brent_bounded
-      gtol: 1.0e-8
-      bounds_T: [0.001, 1000.0]
-      init_T: 1.0
+      optimizer: L-BFGS-B   # scipy; ftol disabled so it stops on gtol
+      cross_check: brent_root_of_gradient
+      gtol: 1.0e-8          # converged iff |d NLL / d beta| <= gtol
+      bounds_beta: [0.0, 10000.0]   # T >= 1e-4; beta = 0 is the degenerate uniform limit
+      init_beta: 1.0        # T = 1
+      maxiter: 500
       report_log_T: true
     status: paper_objective_assumed_settings
   E10:
@@ -61,11 +67,26 @@ decisions:
     status: paper
 uncertainty:
   status: not_implemented
-  reason: E13 not approved
+  reason: E13 unresolved
+  # No --pm flag exists. Manifests record uncertainty: null and
+  # contains_uncertainty: false; correlations.csv has paper_pm (the paper's
+  # printed value) only.
 warmup:
-  default: none
-  sensitivity_arms: [drop_first_k, err_threshold]
+  default: none          # E12 unresolved; recorded as an assumption in every manifest
+  options: [none, drop_first_k]
+  # An err-threshold filter (the paper's wording) is not implemented: the
+  # paper gives no threshold, and choosing one is a methodology decision.
 pooling:
-  primary: pooled
-  secondary: per_trace_mean
+  default: null          # E11 unresolved; the CLI requires --aggregation
+  stage2_preference: pooled   # earlier documented preference, not a code default
+  options: [pooled, per_trace_mean]
   asserted: false
+real_data_contract:      # enforced by protocol.validate_evaluation_config
+  n_classes: 100
+  n_val: 5000
+  n_test: 5000
+exit_codes:
+  ok: 0
+  protocol: 2            # unresolved decision or approved-decision drift
+  missing_artifacts: 3   # no / unreadable / wrongly shaped checkpoints
+  evaluation: 4          # a metric, fit, correlation or report failed
