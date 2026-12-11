@@ -1,13 +1,12 @@
 """Stage 7 orchestration: train several traces, then upload additively.
 
-This file does not touch training mathematics. Each trace is a separate
-subprocess run of the committed, GPU-tested experiments/train_pool.py, so every
-trace starts from the same documented contract (same seeds, same split, same
-schedule). Nothing here re-implements the recipe.
+No training mathematics live here. Each trace is a separate subprocess run of
+the committed, GPU-tested experiments/train_pool.py, so every trace starts from
+the same documented contract (same seeds, same split, same schedule).
 
-Uploads are strictly additive: a file is uploaded only if it is absent from the
-remote checkpoints/ directory. If a remote file exists with a different hash the
-run aborts instead of overwriting it.
+Uploads are strictly additive: a file is sent only when absent from the remote
+checkpoints/ directory, and a differing remote hash aborts rather than
+overwrites.
 """
 import argparse
 import hashlib
@@ -29,11 +28,11 @@ def sha256_file(path):
 def remote_index(api, repo, path="checkpoints"):
     idx = {}
     try:
-        it = api.list_repo_tree(repo, path_in_repo=path, repo_type="dataset",
-                                recursive=True, expand=True)
+        entries = list(api.list_repo_tree(repo, path_in_repo=path, repo_type="dataset",
+                                          recursive=True, expand=True))
     except Exception:
         return idx
-    for e in it:
+    for e in entries:
         p = getattr(e, "path", None)
         if p and p.endswith(".npz"):
             lfs = getattr(e, "lfs", None)
@@ -62,9 +61,8 @@ def train_one(args, trace):
 
 
 def local_files(args, trace):
-    names = sorted(f for f in os.listdir(args.out_dir)
-                   if f.startswith(trace + "__epoch") and f.endswith(".npz"))
-    return names
+    return sorted(f for f in os.listdir(args.out_dir)
+                  if f.startswith(trace + "__epoch") and f.endswith(".npz"))
 
 
 def upload_trace(args, api, idx, trace):
@@ -96,8 +94,8 @@ def upload_trace(args, api, idx, trace):
 def verify_trace(args, api, trace, names):
     idx = remote_index(api, args.repo)
     missing = [n for n in names if n not in idx]
-    bad = [n for n in names
-           if n in idx and idx[n]["sha256"] and idx[n]["sha256"] != sha256_file(os.path.join(args.out_dir, n))]
+    bad = [n for n in names if n in idx and idx[n]["sha256"]
+           and idx[n]["sha256"] != sha256_file(os.path.join(args.out_dir, n))]
     ok = len(names) - len(missing) - len(bad)
     print(f"VERIFY {trace}: local={len(names)} remote_ok={ok} missing={len(missing)} hash_mismatch={len(bad)}", flush=True)
     if missing or bad:
@@ -110,28 +108,24 @@ def main():
     ap.add_argument("--traces", required=True)
     ap.add_argument("--repo", required=True)
     ap.add_argument("--repo-root", default=os.environ.get("S7_REPO_ROOT", "."))
-    ap.add_argument("--split-manifest", default="./code/experiments/split_manifest.json")
-    ap.add_argument("--out-dir", default="./checkpoints")
-    ap.add_argument("--weights-dir", default="./weights")
-    ap.add_argument("--data-dir", default="./data")
+    ap.add_argument("--split-manifest", default="code/experiments/split_manifest.json")
+    ap.add_argument("--out-dir", default="checkpoints")
+    ap.add_argument("--weights-dir", default="weights")
+    ap.add_argument("--data-dir", default="data")
     ap.add_argument("--data-source", default="hf", choices=["hf", "torchvision"])
     ap.add_argument("--epochs", type=int, default=100)
     ap.add_argument("--upload-only", action="store_true")
     ap.add_argument("--skip-verify", action="store_true")
     args = ap.parse_args()
 
-    from huggingface_hub import HfApi
     api = HfApi(token=os.environ["HF_TOKEN"])
     os.makedirs(args.out_dir, exist_ok=True)
     os.makedirs(args.weights_dir, exist_ok=True)
-
     traces = [t for t in args.traces.split(",") if t]
-    seed_sha = None
     sm = os.path.join(args.repo_root, args.split_manifest)
-    if os.path.isfile(sm):
-        seed_sha = json.load(open(sm)).get("manifest_sha256")
+    split_sha = json.load(open(sm)).get("manifest_sha256") if os.path.isfile(sm) else None
     print("ORCH_START", json.dumps({"traces": traces, "repo": args.repo,
-                                    "split_sha": seed_sha, "epochs": args.epochs,
+                                    "split_sha": split_sha, "epochs": args.epochs,
                                     "upload_only": args.upload_only}), flush=True)
 
     idx = remote_index(api, args.repo)
@@ -150,8 +144,7 @@ def main():
         if not args.skip_verify:
             verify_trace(args, api, trace, names)
 
-    final = remote_index(api, args.repo)
-    print("ORCH_DONE remote_npz=", len(final), flush=True)
+    print("ORCH_DONE remote_npz=", len(remote_index(api, args.repo)), flush=True)
 
 
 if __name__ == "__main__":
