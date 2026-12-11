@@ -26,10 +26,14 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def remote_index(api, repo):
+def remote_index(api, repo, path="checkpoints"):
     idx = {}
-    for e in api.list_repo_tree(repo, path_in_repo="checkpoints", repo_type="dataset",
-                                recursive=True, expand=True):
+    try:
+        it = api.list_repo_tree(repo, path_in_repo=path, repo_type="dataset",
+                                recursive=True, expand=True)
+    except Exception:
+        return idx
+    for e in it:
         p = getattr(e, "path", None)
         if p and p.endswith(".npz"):
             lfs = getattr(e, "lfs", None)
