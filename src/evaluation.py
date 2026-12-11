@@ -100,8 +100,17 @@ class Prediction:
         return int(self.r.size)
 
 
-def predict(probs, labels) -> Prediction:
-    """argmax -> r_i, c_i = p_i[r_i], z_i = 1[y_i = r_i], err = 1 - mean(z)."""
+def predict(probs, labels, *, argmax_logits=None) -> Prediction:
+    """argmax -> r_i, c_i = p_i[r_i], z_i = 1[y_i = r_i], err = 1 - mean(z).
+
+    `argmax_logits` exists for exactly one case: the degenerate temperature fit
+    (beta = 0, T -> infinity), where `probs` is the uniform limit and its argmax
+    would be class 0 for every row. Any finite positive T preserves the logit
+    argmax, so along T -> infinity the predicted class is the logit argmax; using
+    it keeps err the classifier's error instead of the error of "always class 0".
+    In every other case it must be None so that E6 (one array yields r, c, z,
+    err) holds unchanged.
+    """
     P = np.asarray(probs, dtype=np.float64)
     if P.ndim != 2 or P.shape[0] == 0:
         raise EvaluationError(f"probs must be 2-D (n, k), got shape {P.shape}")
@@ -119,7 +128,17 @@ def predict(probs, labels) -> Prediction:
     if np.any(y < 0) or np.any(y >= k):
         raise EvaluationError(f"labels must lie in [0, {k})")
 
-    r = np.argmax(P, axis=1)  # first maximum == lowest index
+    if argmax_logits is None:
+        r = np.argmax(P, axis=1)  # first maximum == lowest index
+    else:
+        L = np.asarray(argmax_logits, dtype=np.float64)
+        if L.shape != P.shape:
+            raise EvaluationError(
+                f"argmax_logits shape {L.shape} does not match probs shape {P.shape}"
+            )
+        if not np.all(np.isfinite(L)):
+            raise EvaluationError("argmax_logits contain non-finite values")
+        r = np.argmax(L, axis=1)  # same lowest-index tie rule (E6)
     c = P[np.arange(n), r]
     z = (r == y).astype(np.float64)
     return Prediction(r=r, c=c, z=z, err=M.classification_error(z))
@@ -183,11 +202,16 @@ def evaluate_checkpoint(
     temperature: float | None = None,
     seed: int = 0,
     tie_policy: str = "seeded_uniform",
+    argmax_logits=None,
 ) -> CheckpointRecord:
-    """Compute err and every metric in `specs` for one scaled checkpoint."""
+    """Compute err and every metric in `specs` for one scaled checkpoint.
+
+    `argmax_logits` is passed only for a degenerate temperature fit; see
+    `predict`.
+    """
     specs = dict(DEFAULT_SPECS if specs is None else specs)
     P = np.asarray(probs, dtype=np.float64)
-    pred = predict(probs, labels)
+    pred = predict(probs, labels, argmax_logits=argmax_logits)
     y = np.asarray(labels).astype(np.int64)
     n = int(P.shape[0])
 

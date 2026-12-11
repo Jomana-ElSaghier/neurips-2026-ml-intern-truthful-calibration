@@ -155,6 +155,9 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
             trace=cp.trace,
             epoch=cp.epoch,
             temperature=fit.temperature,
+            # Degenerate fit (T -> infinity): the uniform limit has no argmax of
+            # its own; the classifier's prediction is the logit argmax (B1).
+            argmax_logits=cp.test_logits if fit.temperature is None else None,
         )
         records.append(rec)
         fits.append({"name": cp.name, **fit.describe()})
@@ -196,6 +199,8 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
             "gtol": calibration.DEFAULT_GTOL,
             "beta_bounds": list(calibration.DEFAULT_BETA_BOUNDS),
             "n_degenerate": sum(1 for f in fits if f["degenerate"]),
+            "degenerate_checkpoints": [f["name"] for f in fits if f["degenerate"]],
+            "degenerate_argmax": "logit argmax (T-invariant); probabilities are the uniform limit",
             "n_at_bound": sum(1 for f in fits if f["at_bound"]),
             "n_not_converged": sum(1 for f in fits if not f["converged"]),
         },

@@ -1,0 +1,180 @@
+"""Regression tests for the Stage 6 audit findings B1-B6 and the leakage gaps.
+
+Each test names the finding it pins. They use synthetic arrays only: they
+check pipeline behaviour, never a paper result.
+"""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from src import calibration as C
+from src import data as D
+from src import evaluation as E
+from src import protocol as P
+
+ROOT = Path(__file__).resolve().parents[1]
+K, NV, NT = 100, 5000, 5000  # the paper's real-data contract
+
+
+def _load_cli():
+    spec = importlib.util.spec_from_file_location(
+        "reproduce_table1_stage6", ROOT / "experiments" / "reproduce_table1.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+rt = _load_cli()
+
+
+def _write_trace(directory, *, trace="tr", epochs=3, seed=0, degenerate_epoch=None,
+                 test_labels=None, test_logits=None):
+    """Write `epochs` 100-class checkpoints with 5000/5000 rows.
+
+    Validation and test labels are drawn once per trace, like a fixed split.
+    `degenerate_epoch` gets validation logits whose true-class logit is the
+    minimum, so the beta = 0 gradient is positive and the fit is degenerate.
+    `test_labels` / `test_logits` (callables) override the test arrays only.
+    """
+    rng = np.random.default_rng(seed)
+    val_y = rng.integers(0, K, NV)
+    test_y = rng.integers(0, K, NT)
+    directory.mkdir(parents=True, exist_ok=True)
+    for e in range(epochs):
+        scale = 1.0 + e
+        val_z = rng.standard_normal((NV, K)) * scale
+        val_z[np.arange(NV), val_y] += 3.0 + e
+        if e == degenerate_epoch:
+            val_z[np.arange(NV), val_y] = val_z.min(axis=1) - 1.0
+        test_z = rng.standard_normal((NT, K)) * scale
+        test_z[np.arange(NT), test_y] += 3.0 + e
+        ty = test_y if test_labels is None else test_labels(test_y)
+        tz = test_z if test_logits is None else test_logits(test_z, e)
+        name = f"{trace}__epoch{e:03d}"
+        cp = D.Checkpoint(name, val_z.astype(np.float32), val_y, tz.astype(np.float32), ty)
+        D.save_checkpoint(directory / f"{name}.npz", cp)
+
+
+def _run(logits, out, **kw):
+    args = dict(aggregation="pooled", warmup=P.warmup_none(), expect_classes=K,
+                expect_val=NV, expect_test=NT, synthetic=False, quiet=True)
+    args.update(kw)
+    return rt.run(logits, out, **args)
+
+
+@pytest.fixture(scope="module")
+def baseline(tmp_path_factory):
+    root = tmp_path_factory.mktemp("baseline")
+    _write_trace(root / "logits", trace="a", seed=1)
+    _write_trace(root / "logits", trace="b", seed=2)
+    return root, _run(root / "logits", root / "out")
+
+
+# --- leakage: test data must never reach the temperature fit ---------------------
+
+
+def _temperatures(result):
+    return {f["name"]: f["temperature"] for f in result["fits"]}
+
+
+def test_leakage_test_labels_cannot_change_temperature(tmp_path, baseline):
+    _, base = baseline
+    logits = tmp_path / "logits"
+    _write_trace(logits, trace="a", seed=1, test_labels=lambda y: (y + 37) % K)
+    _write_trace(logits, trace="b", seed=2, test_labels=lambda y: (y + 37) % K)
+    changed = _run(logits, tmp_path / "out")
+    assert _temperatures(changed) == _temperatures(base)
+    # ...while the test-side metrics do change, so the run really used new labels.
+    assert [r.err for r in changed["records"]] != [r.err for r in base["records"]]
+
+
+def test_leakage_test_logits_cannot_change_temperature(tmp_path, baseline):
+    _, base = baseline
+    logits = tmp_path / "logits"
+    noise = np.random.default_rng(99)
+    swap = lambda z, e: noise.standard_normal(z.shape) * 9.0  # noqa: E731
+    _write_trace(logits, trace="a", seed=1, test_logits=swap)
+    _write_trace(logits, trace="b", seed=2, test_logits=swap)
+    assert _temperatures(_run(logits, tmp_path / "out")) == _temperatures(base)
+
+
+def test_leakage_temperature_equals_a_fit_on_validation_arrays_only(baseline):
+    root, base = baseline
+    for name, temperature in _temperatures(base).items():
+        cp = D.load_checkpoint(root / "logits" / f"{name}.npz")
+        assert temperature == C.fit_temperature(cp.val_logits, cp.val_labels).temperature
+
+
+def test_pipeline_applies_the_fitted_temperature_as_logits_over_t(baseline):
+    # Catches "skip temperature scaling" and "multiply by T" in the CLI.
+    root, base = baseline
+    for rec in base["records"]:
+        cp = D.load_checkpoint(root / "logits" / f"{rec.name}.npz")
+        assert rec.temperature is not None and abs(rec.temperature - 1.0) > 1e-3
+        probs = C.softmax(np.asarray(cp.test_logits, dtype=np.float64) / rec.temperature)
+        expected = E.evaluate_checkpoint(probs, cp.test_labels, specs=P.METRIC_SPECS)
+        assert rec.values == expected.values
+
+
+def test_apply_temperature_divides_logits_by_t():
+    z = np.array([[2.0, 0.0, -1.0]])
+    assert np.array_equal(C.apply_temperature(z, 2.0), C.softmax(z / 2.0))
+    assert not np.allclose(C.apply_temperature(z, 2.0), C.softmax(z * 2.0))
+
+
+# --- B1: degenerate temperature keeps the classifier's argmax ----------------------
+
+
+def test_b1_predict_uses_logit_argmax_only_when_given():
+    logits = np.array([[0.0, 3.0, 1.0], [2.0, 0.0, 5.0]])
+    uniform = np.full((2, 3), 1.0 / 3.0)
+    y = np.array([1, 2])
+    default = E.predict(uniform, y)
+    assert default.r.tolist() == [0, 0] and default.err == 1.0  # the pre-fix failure
+    fixed = E.predict(uniform, y, argmax_logits=logits)
+    assert fixed.r.tolist() == [1, 2]
+    assert fixed.err == 0.0
+    assert np.allclose(fixed.c, 1.0 / 3.0)  # confidence stays the uniform limit
+
+
+def test_b1_predict_argmax_logits_tie_rule_and_validation():
+    uniform = np.full((1, 3), 1.0 / 3.0)
+    assert E.predict(uniform, [0], argmax_logits=[[1.0, 1.0, 0.0]]).r.tolist() == [0]
+    with pytest.raises(E.EvaluationError, match="does not match"):
+        E.predict(uniform, [0], argmax_logits=[[1.0, 0.0]])
+    with pytest.raises(E.EvaluationError, match="non-finite"):
+        E.predict(uniform, [0], argmax_logits=[[np.nan, 0.0, 0.0]])
+
+
+def test_b1_degenerate_checkpoint_err_is_the_classifier_error(tmp_path):
+    logits = tmp_path / "logits"
+    _write_trace(logits, trace="d", seed=5, degenerate_epoch=1)
+    result = _run(logits, tmp_path / "out")
+    fits = {f["name"]: f for f in result["fits"]}
+    assert fits["d__epoch001"]["degenerate"] is True
+    assert fits["d__epoch000"]["degenerate"] is False
+
+    rec = next(r for r in result["records"] if r.name == "d__epoch001")
+    cp = D.load_checkpoint(logits / "d__epoch001.npz")
+    expected_err = float(np.mean(np.argmax(cp.test_logits, axis=1) != cp.test_labels))
+    assert rec.temperature is None
+    assert rec.err == expected_err
+    always_class_0 = float(np.mean(cp.test_labels != 0))  # the pre-fix value
+    assert rec.err < always_class_0 - 0.2
+
+    fs = result["manifest"]["fit_settings"]
+    assert fs["n_degenerate"] == 1
+    assert fs["degenerate_checkpoints"] == ["d__epoch001"]
+
+
+def test_b1_non_degenerate_path_is_unchanged(baseline):
+    root, base = baseline
+    for rec in base["records"]:
+        cp = D.load_checkpoint(root / "logits" / f"{rec.name}.npz")
+        probs = C.apply_temperature(cp.test_logits, rec.temperature)
+        assert rec.err == E.predict(probs, cp.test_labels).err
