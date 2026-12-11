@@ -164,7 +164,12 @@ def decisions_fingerprint() -> str:
     ).hexdigest()
 
 
-DECISIONS_SHA256 = decisions_fingerprint()
+#: SHA-256 of APPROVED_DECISIONS as approved on 2026-12-10, stored as a literal
+#: (B5). Computing it at import time would make `verify_decisions` compare the
+#: registry with itself, so a source edit to E1-E10 would never be detected.
+#: Changing an approved decision therefore requires changing this literal in
+#: the same, reviewed commit.
+DECISIONS_SHA256 = "5f8ff9c2875b790a1c9ba80e5e36449e9a7571b32c310b9b25fbe685d6e01b2f"
 
 
 def verify_decisions() -> str:

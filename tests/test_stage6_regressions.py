@@ -322,3 +322,53 @@ def test_b4_skip_note_reaches_correlations_csv(tmp_path):
     row = E.correlate(recs, "err", "M", aggregation="per_trace_mean")
     R.write_correlations_csv(tmp_path / "c.csv", [row])
     assert "skipped 1 trace(s) with fewer than 3 checkpoints: Z" in (tmp_path / "c.csv").read_text()
+
+
+# --- B5: the approved-decision digest is a stored literal ----------------------------
+
+
+def _load_protocol_from_source(text, name):
+    import sys
+    import types
+
+    module = types.ModuleType(name)
+    module.__file__ = str(ROOT / "src" / "protocol.py")
+    sys.modules[name] = module  # dataclasses resolve their module by name
+    try:
+        exec(compile(text, module.__file__, "exec"), module.__dict__)
+    finally:
+        del sys.modules[name]
+    return module
+
+
+def test_b5_digest_is_a_literal_in_the_source():
+    import re
+
+    source = (ROOT / "src" / "protocol.py").read_text()
+    match = re.search(r'^DECISIONS_SHA256 = "([0-9a-f]{64})"$', source, re.MULTILINE)
+    assert match, "DECISIONS_SHA256 must be a 64-hex string literal"
+    assert match.group(1) == P.DECISIONS_SHA256 == P.decisions_fingerprint()
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ('"ConfECE = (1/n) sum_B |sum_{i in B}(c_i - z_i)|, fixed bins"',
+         '"ConfECE on quantile bins"'),
+        ('"LinECE is the norm of the per-bin sum"', '"LinECE is the sum of per-sample norms"'),
+        ('"E8": ("approved", "empty bins contribute 0")',
+         '"E8": ("approved", "empty bins are dropped")'),
+    ],
+)
+def test_b5_source_edit_of_an_approved_decision_is_detected(old, new):
+    source = (ROOT / "src" / "protocol.py").read_text()
+    assert old in source
+    edited = _load_protocol_from_source(source.replace(old, new, 1), "protocol_edited")
+    with pytest.raises(edited.ProtocolDrift, match="E1-E10 changed"):
+        edited.verify_decisions()
+
+
+def test_b5_unedited_source_verifies():
+    source = (ROOT / "src" / "protocol.py").read_text()
+    clean = _load_protocol_from_source(source, "protocol_clean")
+    assert clean.verify_decisions() == P.DECISIONS_SHA256
