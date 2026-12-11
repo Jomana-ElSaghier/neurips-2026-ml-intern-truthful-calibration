@@ -494,3 +494,25 @@ def test_e9_manifest_records_every_fit(baseline):
     assert all(f["converged"] and f["cross_check_agrees"] for f in man["temperature_fits"])
     assert man["fit_settings"]["n_cross_check_disagree"] == 0
     assert man["fit_settings"]["n_not_converged"] == 0
+
+
+def test_e9_success_with_gradient_between_1e_8_and_1e_6_is_not_converged(monkeypatch):
+    # Pins the removal of the old max(gtol, 1e-6) slack: an optimiser that
+    # reports success at |f'| ~ 1e-7 must yield converged=False.
+    from types import SimpleNamespace
+
+    z, y = _hard_val()
+    zz, yy = np.asarray(z, dtype=np.float64), np.asarray(y)
+    best = C.fit_temperature(z, y).beta
+    h = C._nll_and_grad(best + 1e-3, zz, yy)[1] / 1e-3  # curvature estimate
+    off = best + 1e-7 / h
+    g_off = abs(C._nll_and_grad(off, zz, yy)[1])
+    assert 1e-8 < g_off < 1e-6
+
+    monkeypatch.setattr(
+        C, "minimize",
+        lambda *a, **k: SimpleNamespace(x=np.array([off]), success=True, nit=3),
+    )
+    fit = C.fit_temperature(z, y)
+    assert fit.beta == off
+    assert fit.converged is False
