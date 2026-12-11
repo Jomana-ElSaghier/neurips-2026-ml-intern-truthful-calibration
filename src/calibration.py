@@ -5,8 +5,10 @@ with L-BFGS, then apply 1/tau to the test logits. This module implements that
 as a 1-D convex problem in beta = 1/tau, with an analytic gradient.
 
 Decisions honoured here:
-    E9  convex 1-D solve in beta, convergence check |f'| < 1e-8, temperature
-        logged, boundary cases flagged.
+    E9  convex 1-D solve in beta by L-BFGS-B (ftol disabled so it stops on
+        |f'| <= 1e-8), `converged` requires |f'| <= 1e-8 exactly, log T is
+        reported, a Brent root of f' cross-checks the optimum, and boundary
+        cases are flagged.
     E7  logits and all reductions in float64.
 
 Guard rail: `fit_temperature` accepts *validation* labels only. There is no
@@ -24,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import brentq, minimize
 
 
 __all__ = [
@@ -68,11 +70,19 @@ class TemperatureFit:
     n_val: int
     beta_bounds: tuple[float, float]
     gtol: float
+    brent_beta: float | None = None
+    cross_check_agrees: bool | None = None
+
+    @property
+    def log_temperature(self) -> float | None:
+        """log T = -log beta (E9 reports log T); None in the degenerate limit."""
+        return None if self.temperature is None else float(np.log(self.temperature))
 
     def describe(self) -> dict:
         return {
             "beta": self.beta,
             "temperature": self.temperature,
+            "log_temperature": self.log_temperature,
             "nll_before": self.nll_before,
             "nll_after": self.nll_after,
             "grad_abs": self.grad_abs,
@@ -83,6 +93,8 @@ class TemperatureFit:
             "n_val": self.n_val,
             "beta_bounds": list(self.beta_bounds),
             "gtol": self.gtol,
+            "brent_beta": self.brent_beta,
+            "cross_check_agrees": self.cross_check_agrees,
         }
 
 
@@ -177,6 +189,8 @@ def fit_temperature(
             n_val=int(z.shape[0]),
             beta_bounds=(lo, hi),
             gtol=float(gtol),
+            brent_beta=None,
+            cross_check_agrees=None,
         )
 
     def objective(x):
@@ -189,13 +203,17 @@ def fit_temperature(
         jac=True,
         method="L-BFGS-B",
         bounds=[(lo, hi)],
-        options={"gtol": float(gtol), "maxiter": int(maxiter)},
+        # ftol = 0 disables SciPy's relative-reduction stop, so the run ends on
+        # the approved E9 criterion |f'| <= gtol rather than earlier.
+        options={"gtol": float(gtol), "ftol": 0.0, "maxiter": int(maxiter)},
     )
 
     beta = float(res.x[0])
     f_at, g_at = _nll_and_grad(beta, z, y)
     at_bound = bool(beta <= lo + 1e-12 or beta >= hi * (1.0 - 1e-12))
-    converged = bool(getattr(res, "success", False) and abs(g_at) <= max(gtol, 1e-6))
+    # E9: converged means |f'| < gtol (1e-8) at the returned beta, no slack.
+    converged = bool(getattr(res, "success", False) and abs(g_at) <= gtol)
+    brent_beta, agrees = _brent_cross_check(z, y, lo, hi, beta, f_at)
 
     return TemperatureFit(
         beta=beta,
@@ -210,7 +228,29 @@ def fit_temperature(
         n_val=int(z.shape[0]),
         beta_bounds=(lo, hi),
         gtol=float(gtol),
+        brent_beta=brent_beta,
+        cross_check_agrees=agrees,
     )
+
+
+def _brent_cross_check(z, y, lo, hi, beta, f_at) -> tuple[float | None, bool | None]:
+    """E9 cross-check: the root of f'(beta) by Brent's method.
+
+    f is convex in beta, so f' is monotone and a sign change on [lo, hi]
+    brackets the unique minimiser. Without a sign change the minimiser is at a
+    bound and there is nothing to cross-check (None). The L-BFGS-B beta is
+    kept either way; this only records whether the two methods agree, either
+    in beta (relative 1e-6) or in the objective (1e-9, for flat optima).
+    """
+    g_lo = _nll_and_grad(lo, z, y)[1]
+    g_hi = _nll_and_grad(hi, z, y)[1]
+    if not (g_lo < 0.0 < g_hi):
+        return None, None
+    root = float(brentq(lambda b: _nll_and_grad(b, z, y)[1], lo, hi, xtol=1e-15,
+                        rtol=4 * np.finfo(np.float64).eps, maxiter=500))
+    f_root = _nll_and_grad(root, z, y)[0]
+    agrees = bool(abs(beta - root) <= 1e-6 * max(1.0, abs(root)) or abs(f_at - f_root) <= 1e-9)
+    return root, agrees
 
 
 def apply_temperature(logits, temperature: float | None) -> np.ndarray:

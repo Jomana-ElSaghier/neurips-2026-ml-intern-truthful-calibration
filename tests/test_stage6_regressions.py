@@ -431,3 +431,66 @@ def test_b6_warmup_dropped_inputs_are_listed_as_not_kept(tmp_path, baseline):
     kept = {i["name"]: i["kept"] for i in res["manifest"]["inputs"]}
     assert kept["a__epoch000"] is False and kept["a__epoch001"] is True
     assert res["manifest"]["n_checkpoints_kept"] == sum(kept.values())
+
+
+# --- E9 as approved: |f'| < 1e-8, log T, Brent cross-check ----------------------------
+
+
+def _hard_val(seed=0, scale=3.0, shift=2.0):
+    rng = np.random.default_rng(seed)
+    y = rng.integers(0, K, NV)
+    z = rng.standard_normal((NV, K)) * scale
+    z[np.arange(NV), y] += shift
+    return z.astype(np.float32), y
+
+
+@pytest.mark.parametrize("seed,scale,shift", [(0, 3.0, 2.0), (1, 0.7, 4.0), (2, 5.0, 6.0), (3, 1.5, 1.0)])
+def test_e9_converged_means_gradient_below_1e_8(seed, scale, shift):
+    z, y = _hard_val(seed, scale, shift)
+    fit = C.fit_temperature(z, y)
+    assert fit.converged is True
+    assert fit.grad_abs <= 1e-8
+    assert fit.gtol == 1e-8
+
+
+def test_e9_converged_flag_has_no_slack():
+    # Force an early stop: a fit that ends with |f'| > gtol must not be "converged",
+    # even when |f'| is below the old 1e-6 slack.
+    z, y = _hard_val()
+    fit = C.fit_temperature(z, y, maxiter=1)
+    assert fit.grad_abs > fit.gtol
+    assert fit.converged is False
+    loose = C.fit_temperature(z, y, gtol=1e-3)
+    assert loose.grad_abs > 1e-8
+    assert C.fit_temperature(z, y, gtol=1e-3).converged == (loose.grad_abs <= 1e-3)
+
+
+def test_e9_log_temperature_is_reported():
+    z, y = _hard_val()
+    fit = C.fit_temperature(z, y)
+    assert fit.log_temperature == pytest.approx(np.log(fit.temperature), abs=0)
+    assert fit.describe()["log_temperature"] == fit.log_temperature
+
+
+def test_e9_brent_cross_check_agrees_with_lbfgs():
+    z, y = _hard_val()
+    fit = C.fit_temperature(z, y)
+    assert fit.cross_check_agrees is True
+    assert fit.brent_beta == pytest.approx(fit.beta, rel=1e-6)
+
+
+def test_e9_degenerate_fit_has_no_cross_check():
+    rng = np.random.default_rng(4)
+    z = rng.standard_normal((500, 5))
+    fit = C.fit_temperature(z, z.argmin(axis=1))
+    assert fit.degenerate and fit.log_temperature is None
+    assert fit.brent_beta is None and fit.cross_check_agrees is None
+
+
+def test_e9_manifest_records_every_fit(baseline):
+    _, base = baseline
+    man = base["manifest"]
+    assert [f["name"] for f in man["temperature_fits"]] == [r.name for r in base["records"]]
+    assert all(f["converged"] and f["cross_check_agrees"] for f in man["temperature_fits"])
+    assert man["fit_settings"]["n_cross_check_disagree"] == 0
+    assert man["fit_settings"]["n_not_converged"] == 0
