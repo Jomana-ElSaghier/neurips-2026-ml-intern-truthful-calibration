@@ -118,6 +118,7 @@ def main():
     ap.add_argument("--skip-verify", action="store_true")
     args = ap.parse_args()
 
+    from huggingface_hub import HfApi
     api = HfApi(token=os.environ["HF_TOKEN"])
     os.makedirs(args.out_dir, exist_ok=True)
     os.makedirs(args.weights_dir, exist_ok=True)
