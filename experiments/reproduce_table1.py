@@ -31,11 +31,21 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src import calibration, data, evaluation, protocol, reporting  # noqa: E402
+from src import calibration, data, evaluation, metrics, protocol, reporting  # noqa: E402
+
+#: Errors raised while computing a run. Each one maps to EXIT_EVALUATION with a
+#: one-line message instead of a traceback (B2).
+EVALUATION_ERRORS = (
+    evaluation.EvaluationError,
+    calibration.CalibrationError,
+    metrics.MetricsError,
+    reporting.ReportingError,
+)
 
 EXIT_OK = 0
 EXIT_PROTOCOL = 2
 EXIT_MISSING_ARTIFACTS = 3
+EXIT_EVALUATION = 4  # a metric, fit, correlation or report could not be computed
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -289,9 +299,12 @@ def main(argv=None) -> int:
     except data.DataError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_MISSING_ARTIFACTS
-    except protocol.UnresolvedDecision as exc:
+    except (protocol.UnresolvedDecision, protocol.ProtocolDrift) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_PROTOCOL
+    except EVALUATION_ERRORS as exc:
+        print(f"error: evaluation failed ({type(exc).__name__}): {exc}", file=sys.stderr)
+        return EXIT_EVALUATION
 
 
 if __name__ == "__main__":

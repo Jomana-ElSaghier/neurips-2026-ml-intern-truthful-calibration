@@ -178,3 +178,66 @@ def test_b1_non_degenerate_path_is_unchanged(baseline):
         cp = D.load_checkpoint(root / "logits" / f"{rec.name}.npz")
         probs = C.apply_temperature(cp.test_logits, rec.temperature)
         assert rec.err == E.predict(probs, cp.test_labels).err
+
+
+# --- B2: every pipeline error is a clean exit code, never a traceback ---------------
+
+
+def _main(logits, out, aggregation="pooled"):
+    return rt.main(["--logits-dir", str(logits), "--out", str(out),
+                    "--aggregation", aggregation, "--quiet"])
+
+
+def test_b2_constant_err_trace_exits_4_not_traceback(tmp_path, capsys):
+    # Test logits only rescaled per epoch: argmax and err are constant in the
+    # trace, so per-trace Spearman is undefined.
+    logits = tmp_path / "logits"
+    _write_trace(logits, trace="flat", seed=3)
+    rng = np.random.default_rng(3)
+    base = rng.standard_normal((NT, K))
+    for e in range(3):
+        cp = D.load_checkpoint(logits / f"flat__epoch{e:03d}.npz")
+        cp = D.Checkpoint(cp.name, cp.val_logits, cp.val_labels, base * (1.0 + e), cp.test_labels)
+        D.save_checkpoint(logits / f"flat__epoch{e:03d}.npz", cp)
+    code = _main(logits, tmp_path / "out", aggregation="per_trace_mean")
+    err = capsys.readouterr().err
+    assert code == rt.EXIT_EVALUATION == 4
+    assert "EvaluationError" in err and "constant" in err
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        E.EvaluationError("e"),
+        C.CalibrationError("c"),
+        rt.metrics.MetricsError("m"),
+        rt.reporting.ReportingError("r"),
+    ],
+)
+def test_b2_each_evaluation_error_maps_to_exit_4(tmp_path, monkeypatch, capsys, exc):
+    def boom(*a, **k):
+        raise exc
+
+    monkeypatch.setattr(rt, "run", boom)
+    tmp_path.joinpath("logits").mkdir()
+    assert _main(tmp_path / "logits", tmp_path / "out") == rt.EXIT_EVALUATION
+    assert type(exc).__name__ in capsys.readouterr().err
+
+
+def test_b2_protocol_drift_maps_to_exit_2(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise P.ProtocolDrift("drift")
+
+    monkeypatch.setattr(rt, "run", boom)
+    tmp_path.joinpath("logits").mkdir()
+    assert _main(tmp_path / "logits", tmp_path / "out") == rt.EXIT_PROTOCOL
+
+
+def test_b2_unexpected_bugs_are_not_swallowed(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise KeyError("a programming error must still surface")
+
+    monkeypatch.setattr(rt, "run", boom)
+    tmp_path.joinpath("logits").mkdir()
+    with pytest.raises(KeyError):
+        _main(tmp_path / "logits", tmp_path / "out")
