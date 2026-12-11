@@ -21,6 +21,7 @@ the CLI prints a warning, so such a run can never be cited as a reproduction.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -148,6 +149,21 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
         logits_dir, expect_classes=expect_classes, expect_val=expect_val, expect_test=expect_test
     )
 
+    # Identity of every checkpoint found, kept or not (B6): the file SHA-256 and
+    # a content fingerprint of its logits and labels.
+    kept_names = {
+        cp.name
+        for cp in checkpoints
+        if warmup.keep(cp.epoch if cp.epoch is not None else 0, protocol.PAPER["epochs"])
+    }
+    inputs = [
+        {**cp.describe(), "file": f"{cp.name}.npz", "kept": cp.name in kept_names}
+        for cp in checkpoints
+    ]
+    inputs_digest = hashlib.sha256(
+        "\n".join(f"{i['file']} {i['source_sha256']}" for i in inputs).encode()
+    ).hexdigest()
+
     records = []
     fits = []
     for cp in checkpoints:
@@ -201,7 +217,11 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
         "synthetic": bool(synthetic),
         "paper": protocol.PAPER["arxiv"],
         "table": protocol.PAPER["table"],
-        "logits_dir": str(logits_dir.resolve()),
+        # Only the directory name: an absolute path would make the manifest
+        # differ between machines for identical inputs (B6).
+        "logits_dir_name": logits_dir.resolve().name,
+        "inputs": inputs,
+        "inputs_sha256": inputs_digest,
         "n_checkpoints_found": len(checkpoints),
         "n_checkpoints_kept": len(records),
         "fit_settings": {

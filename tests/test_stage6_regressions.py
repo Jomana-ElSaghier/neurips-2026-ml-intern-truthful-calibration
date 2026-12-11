@@ -372,3 +372,62 @@ def test_b5_unedited_source_verifies():
     source = (ROOT / "src" / "protocol.py").read_text()
     clean = _load_protocol_from_source(source, "protocol_clean")
     assert clean.verify_decisions() == P.DECISIONS_SHA256
+
+
+# --- B6: manifest records input hashes and is machine-independent ---------------------
+
+
+def test_b6_manifest_lists_every_input_with_its_file_hash(baseline):
+    root, base = baseline
+    man = json.loads((root / "out" / "manifest.json").read_text())
+    files = sorted((root / "logits").glob("*.npz"))
+    assert [i["file"] for i in man["inputs"]] == [f.name for f in files]
+    for entry, path in zip(man["inputs"], files):
+        assert entry["source_sha256"] == D.sha256_file(path)
+        assert len(entry["fingerprint"]) == 64
+        assert entry["kept"] is True
+        assert (entry["n_val"], entry["n_test"], entry["n_classes"]) == (NV, NT, K)
+    assert len(man["inputs_sha256"]) == 64
+
+
+def test_b6_manifest_has_no_absolute_paths(baseline):
+    root, _ = baseline
+    text = (root / "out" / "manifest.json").read_text()
+    assert str(root) not in text
+    assert json.loads(text)["logits_dir_name"] == "logits"
+    assert "logits_dir" not in json.loads(text)
+
+
+def test_b6_same_inputs_in_different_directories_give_identical_outputs(tmp_path, baseline):
+    import shutil
+
+    root, base = baseline
+    moved = tmp_path / "elsewhere" / "logits"
+    shutil.copytree(root / "logits", moved)
+    other = _run(moved, tmp_path / "out")
+    assert other["outputs"]["content_sha256"] == base["outputs"]["content_sha256"]
+    for f in ("manifest.json", "metrics.csv", "correlations.csv"):
+        assert (tmp_path / "out" / f).read_bytes() == (root / "out" / f).read_bytes()
+
+
+def test_b6_changed_input_changes_the_input_digest(tmp_path, baseline):
+    import shutil
+
+    root, base = baseline
+    logits = tmp_path / "logits"
+    shutil.copytree(root / "logits", logits)
+    cp = D.load_checkpoint(logits / "a__epoch000.npz")
+    labels = cp.test_labels.copy()
+    labels[0] = (labels[0] + 1) % K
+    D.save_checkpoint(logits / "a__epoch000.npz",
+                      D.Checkpoint(cp.name, cp.val_logits, cp.val_labels, cp.test_logits, labels))
+    other = _run(logits, tmp_path / "out")
+    assert other["manifest"]["inputs_sha256"] != base["manifest"]["inputs_sha256"]
+
+
+def test_b6_warmup_dropped_inputs_are_listed_as_not_kept(tmp_path, baseline):
+    root, _ = baseline
+    res = _run(root / "logits", tmp_path / "out", warmup=P.warmup_drop_first(1))
+    kept = {i["name"]: i["kept"] for i in res["manifest"]["inputs"]}
+    assert kept["a__epoch000"] is False and kept["a__epoch001"] is True
+    assert res["manifest"]["n_checkpoints_kept"] == sum(kept.values())
