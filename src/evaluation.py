@@ -337,6 +337,7 @@ class CorrelationResult:
     tie_frac_a: float
     tie_frac_b: float
     notes: tuple[str, ...] = ()
+    skipped_traces: tuple[str, ...] = ()
 
     def describe(self) -> dict:
         return {
@@ -349,6 +350,7 @@ class CorrelationResult:
             "tie_frac_a": self.tie_frac_a,
             "tie_frac_b": self.tie_frac_b,
             "notes": list(self.notes),
+            "skipped_traces": list(self.skipped_traces),
         }
 
 
@@ -404,16 +406,27 @@ def correlate(
 
     rhos = []
     used = 0
+    skipped: list[str] = []
     for trace in sorted(traces):
         idx = traces[trace]
         if len(idx) < min_n:
+            skipped.append(trace)  # reported, never dropped silently (B4)
             continue
         rho, _, _, _ = spearman(a[idx], b[idx])
         rhos.append(rho)
         used += 1
 
     if not rhos:
-        raise EvaluationError(f"no trace has at least {min_n} checkpoints")
+        raise EvaluationError(
+            f"no trace has at least {min_n} checkpoints (skipped: {', '.join(skipped)})"
+        )
+
+    notes = [f"mean of {used} per-trace Spearman values"]
+    if skipped:
+        notes.append(
+            f"skipped {len(skipped)} trace(s) with fewer than {min_n} checkpoints: "
+            + ", ".join(skipped)
+        )
 
     return CorrelationResult(
         pair=(key_a, key_b),
@@ -423,5 +436,6 @@ def correlate(
         units=used,
         tie_frac_a=_tie_fraction(a),
         tie_frac_b=_tie_fraction(b),
-        notes=(f"mean of {used} per-trace Spearman values",),
+        notes=tuple(notes),
+        skipped_traces=tuple(skipped),
     )

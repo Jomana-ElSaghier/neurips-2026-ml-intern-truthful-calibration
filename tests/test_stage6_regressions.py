@@ -283,3 +283,42 @@ def test_b3_cli_rejects_2000_row_real_checkpoints(tmp_path, capsys):
                     "--aggregation", "pooled", "--quiet"])
     assert code == rt.EXIT_MISSING_ARTIFACTS
     assert "expected 5000" in capsys.readouterr().err
+
+
+# --- B4: per-trace aggregation reports skipped traces ---------------------------------
+
+
+def _rec(trace, epoch, x, y):
+    return E.CheckpointRecord(f"{trace}{epoch}", trace, epoch, 1.0, float(x), 10, {"M": float(y)}, {})
+
+
+def test_b4_per_trace_mean_reports_skipped_short_traces():
+    recs = ([_rec("A", i, i, i) for i in range(5)]
+            + [_rec("B", i, i, -i) for i in range(5)]
+            + [_rec("C", i, i, i) for i in range(2)])
+    res = E.correlate(recs, "err", "M", aggregation="per_trace_mean")
+    assert res.rho == 0.0 and res.units == 2
+    assert res.skipped_traces == ("C",)
+    assert any("skipped 1 trace(s)" in n and "C" in n for n in res.notes)
+    assert res.describe()["skipped_traces"] == ["C"]
+
+
+def test_b4_no_skips_means_no_skip_note():
+    recs = [_rec("A", i, i, i) for i in range(4)] + [_rec("B", i, i, i) for i in range(4)]
+    res = E.correlate(recs, "err", "M", aggregation="per_trace_mean")
+    assert res.skipped_traces == () and len(res.notes) == 1
+
+
+def test_b4_all_traces_too_short_names_them():
+    recs = [_rec("A", 0, 0, 0), _rec("A", 1, 1, 1), _rec("B", 0, 0, 0), _rec("B", 1, 1, 1)]
+    with pytest.raises(E.EvaluationError, match="skipped: A, B"):
+        E.correlate(recs, "err", "M", aggregation="per_trace_mean", min_n=3)
+
+
+def test_b4_skip_note_reaches_correlations_csv(tmp_path):
+    from src import reporting as R
+
+    recs = ([_rec("A", i, i, i) for i in range(4)] + [_rec("Z", i, i, i) for i in range(2)])
+    row = E.correlate(recs, "err", "M", aggregation="per_trace_mean")
+    R.write_correlations_csv(tmp_path / "c.csv", [row])
+    assert "skipped 1 trace(s) with fewer than 3 checkpoints: Z" in (tmp_path / "c.csv").read_text()
