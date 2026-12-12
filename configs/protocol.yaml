@@ -76,6 +76,12 @@ decisions:
       Pooled agreed better with the 24 printed values than per_trace_mean for
       all six Stage 9 binning-convention families (mean abs delta 0.2032 vs 0.2581).
     history: "open (U-POOLING) 2026-12-04 to 2026-12-12; stage2_preference pooled"
+    rationale_correction: >-
+      Stage 10: the Stage 9 figures above came from per-checkpoint values computed
+      outside the pinned src/ path. Pinned values, all 4,000 checkpoints: with the
+      E12 filter pooled 0.2052 vs per_trace_mean 0.2326 (rank agreement 0.887 vs
+      0.834); without a filter 0.2471 vs 0.2422. Decision unchanged.
+      See results/final/methodology_decisions.md section 1.1.
   E12:
     warmup:
       kind: err_threshold
@@ -92,6 +98,12 @@ decisions:
       rank agreement with the printed values 0.760 -> 0.955. 0.5 gave 0.0973 but
       lower rank agreement (0.935) and keeps 68% vs 79% of checkpoints.
     history: "open (U-WARMUP) 2026-12-04 to 2026-12-12; default was none before approval"
+    rationale_correction: >-
+      Stage 10: the Stage 9 grid used non-pinned per-checkpoint values (temperatures
+      ~2% above the pinned E9 fit). Pinned values, all 4,000 checkpoints: no filter
+      0.2471 / rank 0.675 -> err <= 0.6 0.2052 / rank 0.887 (3,210 kept). The
+      direction holds, the size was overstated; decision unchanged.
+      See results/final/methodology_decisions.md section 1.1.
 uncertainty:
   status: not_implemented
   reason: E13 unresolved

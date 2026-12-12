@@ -38,8 +38,22 @@ filter reads each record's own `err` (test split, logit argmax, unaffected by `T
 quantity and the correlated `err` column cannot disagree; `manifest.json` marks every input
 `kept: true/false`.
 
+> **Stage 10 correction (evidence only; E11/E12 unchanged).** The Stage 9 numbers in the table
+> above were computed from per-checkpoint values produced outside the pinned `src/` pipeline
+> (temperatures ~2 % above the pinned E9 fit). With pinned values on all 4,000 checkpoints: no
+> filter mean abs delta 0.2471 / rank agreement 0.675; `err <= 0.6` 0.2052 / 0.887; pooled vs
+> per-trace under the filter 0.2052 vs 0.2326. See `results/final/methodology_decisions.md` §1.1.
+
 Filtering on the **test** split is mildly optimistic; that choice is recorded separately as
 `A-WARMUP-SPLIT` so it can be swapped for a validation-split arm without touching E12.
+
+## E13-E16 dossiers (Stage 10, proposals awaiting approval)
+
+`results/final/methodology_decisions.md` holds the evidence and a proposed default for each:
+E13 (paper's ± = "1.96 standard deviations", p22; procedure not identifiable; proposal: trace-cluster
+bootstrap primary + checkpoint-iid bootstrap as paper-comparable), E14 (gate set), E15 (two
+exploratory analyses), E16 (post-hoc success rule). None is approved; nothing in `src/` changes until
+the user approves.
 
 ## Explicitly not implemented
 

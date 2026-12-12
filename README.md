@@ -82,6 +82,13 @@ but gives no threshold; 0.6 is our operational choice. `--warmup none` and
 `--warmup drop_first:<n>` remain as sensitivity arms. No uncertainty interval
 is emitted (E13 open).
 
+## Final results (Stage 10)
+
+`results/final/` holds the final package: `reproduction_report.md` (verdict: not reproduced
+quantitatively, qualitative pattern reproduced), `table1_comparison.csv` (all 24 rows under the
+approved protocol, with sensitivity columns), `methodology_decisions.md` (approved protocol and
+E13-E16 dossiers), `reproducibility_instructions.md` and `PROJECT_STATE.json` (artifact hashes).
+
 ## Scope and non-goals
 
 This repository implements the **within-model** Table 1 evaluation. The

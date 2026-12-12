@@ -274,3 +274,7 @@ Thumbs.db
 *.tmp
 *.bak
 *.swp
+
+# Stage 10 final deliverables are tracked
+!results/final/
+

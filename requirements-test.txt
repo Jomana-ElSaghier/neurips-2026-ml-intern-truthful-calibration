@@ -4,3 +4,4 @@
 pytest>=8.3
 pytest-cov>=5.0
 hypothesis>=6.112
+matplotlib>=3.8  # experiments/final_analysis.py figures
