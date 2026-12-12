@@ -85,8 +85,16 @@ computed by `experiments/final_analysis.py`.
 
 ## Final results (Stage 10)
 
-`results/final/` holds the final, audited package: `reproduction_report.md` (verdict: not
-reproduced quantitatively, qualitative pattern reproduced), `table1_comparison.csv` (all 24 rows
+**Verdict: INCONCLUSIVE.** The qualitative pattern of Table 1 is reproduced (truthful calibration
+errors agree across bin counts more than non-truthful ones), but the printed values are not (2/24 rows
+within combined uncertainty). This is an independent re-training with several unstated protocol
+details, so it neither verifies nor falsifies the paper. The approved warm-up filter selects checkpoints
+by test-split error; a validation-split variant gives the same verdict (`results/final/audit/test_leakage_audit.md`).
+Public explainer Space: https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/truthful-calibration-reproduction ·
+artifact dataset: https://huggingface.co/datasets/JomanaElsaghier/truthful-calibration-2510.06388-table1-artifact ·
+agent trace: https://huggingface.co/datasets/JomanaElsaghier/truthful-calibration-2510.06388-lor-agent-trace
+
+`results/final/` holds the final, audited package: `reproduction_report.md`, `table1_comparison.csv` (all 24 rows
 under the approved protocol, E13 ± and E16 status), `methodology_decisions.md` (E1-E16, all
 approved), `reproducibility_instructions.md`, `PROJECT_STATE.json` (artifact hashes), `e2e/`
 (end-to-end re-run from the 4,000 checkpoints), `audit/` (independent verification) and

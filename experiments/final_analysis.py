@@ -395,6 +395,21 @@ def main(argv=None) -> int:
         "rows_within_printed_pm_strict": int(prim_summary["within_pm"]),
         "rows_within_printed_pm_rounding_aware": int(prim_summary["within_pm_rounding_aware"]),
         "quantitative_verdict": "REPRODUCED" if n_pass >= 20 else "NOT REPRODUCED",
+        # Overall verdict for the claim (hackathon scale verified / falsified / inconclusive):
+        # the printed values are not reproduced, but an independent re-training with
+        # unstated protocol details cannot show the authors' values are wrong.
+        "overall_verdict": "INCONCLUSIVE",
+        "overall_reason": (
+            "Qualitative pattern reproduced (truthful > non-truthful cross-bin agreement; truthful "
+            "fine-bin rows match); printed Table 1 values not reproduced (E16 rows below). Not "
+            "falsified: independent re-training (authors' checkpoints and scripts unreleased), "
+            "unstated protocol details (warm-up threshold and split, aggregation, +/- procedure, "
+            "L-BFGS settings), largest gaps in temperature-sensitive rows."
+        ),
+        "selection_note": (
+            "E12 selects checkpoints by test-split error (test-label leakage in selection); a "
+            "validation-split filter gives the same verdict (results/final/leakage_correction/)."
+        ),
         "qualitative_check": {
             "claim": "truthful errors agree across bin counts more than non-truthful ones "
                      "(Table 1 caption, p22)",
