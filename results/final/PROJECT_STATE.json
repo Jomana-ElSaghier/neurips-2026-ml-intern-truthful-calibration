@@ -368,8 +368,8 @@
       "bytes": 461198
     },
     "leakage_correction/validation_error_run_log.txt": {
-      "sha256": "db93d92c79671c05214d116b23ea7ddf0deb65225f0d6ec08baa1b580f8f0cee",
-      "bytes": 202
+      "sha256": "7cd2b7a4a18555ec6d3e1382f2762a2f7897f9d18fb52dc3fc562de3ed66e95c",
+      "bytes": 173
     },
     "methodology_decisions.md": {
       "sha256": "0ca2d6ee5b62a1e5e996744bbf8cf7ca2347e6d96ef1a177d575db9e03f41d60",
@@ -416,7 +416,9 @@
     "hf_checkpoint_dataset": "JomanaElsaghier/s7-cifar100-table1-checkpoints (results/final mirror; gated)",
     "hf_artifact_dataset": "JomanaElsaghier/truthful-calibration-2510.06388-table1-artifact (public, Open artifact entry)",
     "hf_agent_trace": "JomanaElsaghier/truthful-calibration-2510.06388-lor-agent-trace (public)",
-    "space": "Neurips-2026-MLIntern-Repro/truthful-calibration-reproduction"
+    "space": "Neurips-2026-MLIntern-Repro/truthful-calibration-reproduction",
+    "hf_artifact_dataset_commit": "cd05a20223dd50283b0c300996dffe21d0445e43",
+    "hf_agent_trace_commit": "569936a47d25f5d250488b85876a6758ecf67770"
   },
   "submission": {
     "form": "Neurips-2026-MLIntern-Repro/neurips26-submission-form",
