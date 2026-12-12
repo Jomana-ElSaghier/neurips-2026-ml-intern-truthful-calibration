@@ -3,7 +3,7 @@
     "paper": "arXiv:2510.06388v2",
     "table": "Table 1 (tab:trend-spearman), PDF p22, within-model column; Appendix F p21-22",
     "stage": "final audited release",
-    "updated_utc": "2026-12-12T11:15:00Z"
+    "updated_utc": "2026-12-12T11:27:00Z"
   },
   "repository": {
     "github": "Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration",
@@ -243,6 +243,10 @@
       "sha256": "3b4b9638f351c6fc476d17b2304bffb1a1a2e05e0703712634b5a2cdfb0a3e76",
       "bytes": 2081
     },
+    "audit/release_record.json": {
+      "sha256": "f17e04ae84f879d762c485ae697a221bb9110a65c034abd2c5d2658f12ff41ac",
+      "bytes": 1718
+    },
     "audit/start_state.json": {
       "sha256": "71d815a925639530ba071027dfe4c4352bb02053bf4010bacd4235d68f102fc3",
       "bytes": 1296
@@ -418,7 +422,9 @@
     "hf_agent_trace": "JomanaElsaghier/truthful-calibration-2510.06388-lor-agent-trace (public)",
     "space": "Neurips-2026-MLIntern-Repro/truthful-calibration-reproduction",
     "hf_artifact_dataset_commit": "cd05a20223dd50283b0c300996dffe21d0445e43",
-    "hf_agent_trace_commit": "569936a47d25f5d250488b85876a6758ecf67770"
+    "hf_agent_trace_commit": "569936a47d25f5d250488b85876a6758ecf67770",
+    "space_commit": "b753c37ba43e2fdebde35b8a61e57f1df88996ad",
+    "hf_checkpoint_dataset_commit": "584a1b7710d51811286d01e8298dba5ff1375270"
   },
   "submission": {
     "form": "Neurips-2026-MLIntern-Repro/neurips26-submission-form",
@@ -426,6 +432,7 @@
     "submitted_by": "owner (the verdict reason must be the participant's own words; agent-written answers are disqualified)",
     "verdict": "inconclusive",
     "agent": "Several agents (ML Intern + Lor)",
-    "category": "Open artifact"
+    "category": "Open artifact",
+    "status": "prepared; owner submits (agent-written verdict reasons are disqualified by the form)"
   }
 }

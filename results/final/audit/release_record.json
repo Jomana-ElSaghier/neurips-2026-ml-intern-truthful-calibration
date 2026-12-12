@@ -1,0 +1,12 @@
+{
+  "recorded_utc": "2026-12-12T11:27:00Z",
+  "space": {"repo": "Neurips-2026-MLIntern-Repro/truthful-calibration-reproduction", "commit": "b753c37ba43e2fdebde35b8a61e57f1df88996ad", "runtime": "RUNNING (zero-a10g; app uses no GPU)",
+            "official_check_space": "all required items pass except 'Verdict reason', which must be written by the participant; all advisory items pass"},
+  "artifact_dataset": {"repo": "JomanaElsaghier/truthful-calibration-2510.06388-table1-artifact", "commit": "cd05a20223dd50283b0c300996dffe21d0445e43", "public": true},
+  "agent_trace_dataset": {"repo": "JomanaElsaghier/truthful-calibration-2510.06388-lor-agent-trace", "public": true, "note": "final export of session b8468a87 uploaded after this record; see the dataset history"},
+  "checkpoint_dataset": {"repo": "JomanaElsaghier/s7-cifar100-table1-checkpoints", "gated": true, "results_final_commit": "584a1b7710d51811286d01e8298dba5ff1375270", "originals_unchanged": true},
+  "submission": {"form": "Neurips-2026-MLIntern-Repro/neurips26-submission-form", "closes_utc": "2026-12-14T11:59:59Z", "status": "not submitted by the agent: the owner submits (verdict reason must be in the participant's own words)",
+                 "planned_fields": {"arxiv_id": "2510.06388", "verdict": "inconclusive", "agent": "Several agents", "award_categories": ["Open artifact"],
+                                    "award_links": "https://huggingface.co/datasets/JomanaElsaghier/truthful-calibration-2510.06388-table1-artifact",
+                                    "agent_trace": "https://huggingface.co/datasets/JomanaElsaghier/truthful-calibration-2510.06388-lor-agent-trace", "used_modal": false, "team": "owner to enter teammates"}}
+}
