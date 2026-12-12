@@ -1,0 +1,352 @@
+{
+  "project": {
+    "paper": "arXiv:2510.06388v2",
+    "table": "Table 1 (tab:trend-spearman), PDF p22, within-model column; Appendix F p21-22",
+    "stage": "final audited release",
+    "updated_utc": "2026-12-12T10:50:00Z"
+  },
+  "repository": {
+    "github": "Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration",
+    "branch": "recovery/crash-safe-trainer",
+    "audit_start_head": "fe1dfbbdc258b39a9b8c91686c9ae475f02cd022",
+    "code_commit": "dcf5dc965c9837d8e098a1b8467e8a61655ee0db",
+    "history": {
+      "fb0df6b": "tests/drivers aligned with approved E11/E12; suite green",
+      "f9c90e9": "final analysis, E13 investigation, E14/E15 diagnostics",
+      "next": "final deliverables (this file's commit)",
+      "fe1dfbb": "end-to-end re-run evidence",
+      "dcf5dc9": "final audit: E13-E16 approved, uncertainty module, audit tooling"
+    }
+  },
+  "dataset": {
+    "repo": "JomanaElsaghier/s7-cifar100-table1-checkpoints",
+    "checkpoint_revision": "3f6d77e96ebb9e6ec06d9d1a1c5223af888ef79b",
+    "audit_start_head": "7671457e1a962ea546d6867893b3cff14ffb1bbb",
+    "checkpoints": {
+      "npz_files": 4000,
+      "traces": 40,
+      "epochs_per_trace": 100,
+      "total_gb": 16.32,
+      "sha256_verified_locally": true,
+      "inputs_sha256": "4194a705a33050df51f76ba67906adae7ebed914fd932b45215ef48d206d8da9",
+      "equals_stage8": true
+    },
+    "originals_modified": false
+  },
+  "verification": {
+    "independent_audit_all_pass": true,
+    "correlations_verified": 408,
+    "max_abs_rho_diff": 0.0,
+    "cli_streaming": "byte-identical metrics.csv on 200 checkpoints, both warm-up arms",
+    "e14_all_gates_pass": true,
+    "strict_e9_nonconverged": 31,
+    "strict_e9_impact_max_abs_rho_change": 0.0
+  },
+  "tests": {
+    "command": "python -m pytest",
+    "result": "329 passed, 2 skipped",
+    "skipped": [
+      "tests/test_train_exactness.py (needs CUDA + Stage 7 fixtures)",
+      "tests/test_train_resume.py (targets superseded 7bf907d trainer)"
+    ],
+    "also": "reproduce_table1.py --self-check pooled and per_trace_mean: exit 0",
+    "python": "3.12.3"
+  },
+  "decisions": {
+    "digest_E1_E16": "e16c4607b9697982bab4cddc93183c9d38678c8fb9167a31ccfff8e07c6843c8",
+    "digest_E1_E12_subset": "e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4",
+    "approved": {
+      "E1-E10": "2026-12-10 (owner)",
+      "E11-E12": "2026-12-12 (owner)",
+      "E13-E16": "2026-12-12 (auditor, under owner's written authorisation)"
+    },
+    "unresolved": [],
+    "project_conventions_not_author_specified": [
+      "E3",
+      "E4",
+      "E6",
+      "E7",
+      "E9 settings",
+      "E11",
+      "E12 threshold 0.60",
+      "E13",
+      "E14",
+      "E15",
+      "E16"
+    ],
+    "post_hoc": [
+      "E14 temperature gate",
+      "E16"
+    ]
+  },
+  "results": {
+    "primary_arm": "pooled, test err <= 0.60",
+    "n_checkpoints": 3210,
+    "traces_contributing": 34,
+    "mean_abs_delta": 0.2052,
+    "max_abs_delta": 0.5684,
+    "e16_rows_pass": 2,
+    "within_printed_pm_strict": 0,
+    "within_printed_pm_rounding_aware": 1,
+    "rank_agreement": 0.8867,
+    "pearson": 0.9429,
+    "quantitative_verdict": "NOT REPRODUCED",
+    "qualitative_pattern_holds": true
+  },
+  "budget": {
+    "cap_usd": 30,
+    "prior_estimate_usd": 4.6,
+    "this_stage_usd": 0.0,
+    "note": "CPU on the Lor sandbox only; no GPU, no paid jobs"
+  },
+  "access": {
+    "github": "push as Jomana-ElSaghier",
+    "huggingface": "HF_TOKEN_JOMANA via secure paste (never printed or committed)"
+  },
+  "limitations": [
+    "not the authors' checkpoints",
+    "LinCEcw coarse-bin gap unexplained",
+    "non-truthful gap attributed to temperature-fit sensitivity by inference only",
+    "E14 temperature gate and E16 set post hoc",
+    "logit-dependent C5/scale checks not run",
+    "OpenReview supplement not inspected"
+  ],
+  "artifacts": {
+    "CHANGELOG.md": {
+      "sha256": "dbb0b60030a5607cba8f2c3d4152d86520e29adbd65a1f1b33865ea49cbbeac5",
+      "bytes": 1731
+    },
+    "analysis_manifest.json": {
+      "sha256": "d08e4cca009696249eb8ee9335f3bd65821c724834efedc38a951b42233a9ac0",
+      "bytes": 1774
+    },
+    "archive/2026-12-12_fe1dfbb/analysis_manifest.json": {
+      "sha256": "2f8e876c98c1ffbaf158623c96b1dfb13f856207bb181908af552533a76d63e8",
+      "bytes": 1543
+    },
+    "archive/2026-12-12_fe1dfbb/arms_correlations.csv": {
+      "sha256": "35581a37d61ce7e5ff2cb72bc56080d6f66bb50b3ea7d31ec9ee63136d391b4c",
+      "bytes": 30013
+    },
+    "archive/2026-12-12_fe1dfbb/arms_summary.csv": {
+      "sha256": "f757ae57afea019e5fc255aa7c35095c5ce2b965fd9c3a4b1809ecac1c12d1d0",
+      "bytes": 2871
+    },
+    "archive/2026-12-12_fe1dfbb/e13_candidates.csv": {
+      "sha256": "7a693ae358a605cb162e264a36cae94934f307c2d6cc19ca47303bbc1dfd495f",
+      "bytes": 5303
+    },
+    "archive/2026-12-12_fe1dfbb/e13_implied_n.csv": {
+      "sha256": "f554ad8d05b2f292eb83eb1128649902178e97f44887ffa01be0b5e419a6c1cc",
+      "bytes": 1899
+    },
+    "archive/2026-12-12_fe1dfbb/e13_paper_pm_feasibility.csv": {
+      "sha256": "cbdff62526881171a54df9e4c5885a451a890d0a13afbc9a4828de3bb7b9dfc0",
+      "bytes": 303
+    },
+    "archive/2026-12-12_fe1dfbb/e13_summary.json": {
+      "sha256": "dc3ffbb8b1874c5051a677f604f435b722da1035e3e827ccccc7e457a9861306",
+      "bytes": 3499
+    },
+    "archive/2026-12-12_fe1dfbb/e14_gates.json": {
+      "sha256": "9089c3aad054fb965c0bb2db2f9692e84580c7fe54701c688ad311a6cc80f9ec",
+      "bytes": 847
+    },
+    "archive/2026-12-12_fe1dfbb/e15_partial_spearman.csv": {
+      "sha256": "0e60dcc2b1d0bc0e96c38d4739102c3e93bdd28027dd1d1c16f54704c3d19d0f",
+      "bytes": 1018
+    },
+    "archive/2026-12-12_fe1dfbb/e2e/e2e_from_logits.json": {
+      "sha256": "5372b6df0263e56c742667d67c6d1ab8b2693138edc43c4c0b7a05d15e1f849d",
+      "bytes": 3857
+    },
+    "archive/2026-12-12_fe1dfbb/e2e/metrics_from_logits.csv": {
+      "sha256": "b22aa4f126531dfff24d24e9731b4bdff3ada4534ab58274c468c0f9db10016c",
+      "bytes": 1369142
+    },
+    "archive/2026-12-12_fe1dfbb/figures/fig1_paper_vs_ours.png": {
+      "sha256": "284beca0eff774772aa5a929efa8f1c8c8525d0cf241d7b513df01a7f5c5b64f",
+      "bytes": 57109
+    },
+    "archive/2026-12-12_fe1dfbb/figures/fig2_warmup_threshold.png": {
+      "sha256": "df948c1900350b6b8251a70a7c272a176ef2cdd23f6eaf98471d39b61aa00406",
+      "bytes": 84437
+    },
+    "archive/2026-12-12_fe1dfbb/figures/fig3_e13_pm_candidates.png": {
+      "sha256": "35802e64ee994be695ffcd47bd12580f03eee6e9fc8b79e8a965d43a756d1bd2",
+      "bytes": 46836
+    },
+    "archive/2026-12-12_fe1dfbb/methodology_decisions.md": {
+      "sha256": "e0808e10fdb2b9eece021f38a2c359ebcbabe001937a3091e3d887c8f12c4f97",
+      "bytes": 13015
+    },
+    "archive/2026-12-12_fe1dfbb/reproducibility_instructions.md": {
+      "sha256": "fc1236e980497a037dbda0b46f15d939ecd18b3343ce158fa6514764e62dc0e3",
+      "bytes": 5529
+    },
+    "archive/2026-12-12_fe1dfbb/reproduction_report.md": {
+      "sha256": "f7384ff4057ad8d02a13e469c9915844a54aeb510cc5ffaf5b91e064041afda6",
+      "bytes": 13221
+    },
+    "archive/2026-12-12_fe1dfbb/stage9_metric_value_diffs.csv": {
+      "sha256": "e8d16dcc0982b594331e10249c34077c710c11bf8c2a24ab2e0f9d82e219c2f1",
+      "bytes": 908
+    },
+    "archive/2026-12-12_fe1dfbb/stage9_reconciliation.csv": {
+      "sha256": "03e14cbbe87b30534d6dfdf7c6803738eafd4cfc8e32a73550925557c7db2e9e",
+      "bytes": 6090
+    },
+    "archive/2026-12-12_fe1dfbb/stage9_reconciliation.json": {
+      "sha256": "62a1f557eb6cf327e0a9adf50ba1dbd10f00a34e039ce2b8fc8969a4679bf699",
+      "bytes": 1320
+    },
+    "archive/2026-12-12_fe1dfbb/table1_comparison.csv": {
+      "sha256": "1bd7784feb2f41b6cc504c51affdc7f18efdfe7527f95a1e205fae0ba8817789",
+      "bytes": 4652
+    },
+    "arms_correlations.csv": {
+      "sha256": "35581a37d61ce7e5ff2cb72bc56080d6f66bb50b3ea7d31ec9ee63136d391b4c",
+      "bytes": 30013
+    },
+    "arms_summary.csv": {
+      "sha256": "f757ae57afea019e5fc255aa7c35095c5ce2b965fd9c3a4b1809ecac1c12d1d0",
+      "bytes": 2871
+    },
+    "audit/cli_streaming_equivalence.json": {
+      "sha256": "d283e743337f026a2bfc991bee3f582f940a3623f0bde7697853dbbff26e7522",
+      "bytes": 849
+    },
+    "audit/e9_nonconvergence_impact.json": {
+      "sha256": "7bfaca04ecb6f04ab77c7df25f010d2e7367e6311b65b9a766e02ffd592b7568",
+      "bytes": 10310
+    },
+    "audit/independent_audit.json": {
+      "sha256": "3b4b9638f351c6fc476d17b2304bffb1a1a2e05e0703712634b5a2cdfb0a3e76",
+      "bytes": 2081
+    },
+    "audit/start_state.json": {
+      "sha256": "71d815a925639530ba071027dfe4c4352bb02053bf4010bacd4235d68f102fc3",
+      "bytes": 1296
+    },
+    "audit/temperature_diff_61_checkpoints.json": {
+      "sha256": "f2277c5a9584244150310aec0a65fda20fd6fbd43ea7153b1bbc39b612f7029e",
+      "bytes": 16438
+    },
+    "e13_candidates.csv": {
+      "sha256": "25240fc9485abdc566fd3f5bc53c4f5f468c574841e48fd3501ec85c14257ffe",
+      "bytes": 5302
+    },
+    "e13_implied_n.csv": {
+      "sha256": "f554ad8d05b2f292eb83eb1128649902178e97f44887ffa01be0b5e419a6c1cc",
+      "bytes": 1899
+    },
+    "e13_paper_pm_feasibility.csv": {
+      "sha256": "cbdff62526881171a54df9e4c5885a451a890d0a13afbc9a4828de3bb7b9dfc0",
+      "bytes": 303
+    },
+    "e13_summary.json": {
+      "sha256": "6d3e43a7180296ccd3c0b58634d7b1815e177414a3f50d6e366942cabebfa033",
+      "bytes": 3499
+    },
+    "e14_gates.json": {
+      "sha256": "f71977ca2051b74756d421a4f12d10821baa06484380b35532a087fc0f11154f",
+      "bytes": 2484
+    },
+    "e15_partial_spearman.csv": {
+      "sha256": "0e60dcc2b1d0bc0e96c38d4739102c3e93bdd28027dd1d1c16f54704c3d19d0f",
+      "bytes": 1018
+    },
+    "e16_verdict.json": {
+      "sha256": "4a13f5d1f3b73ba3201ddeb35550edd37362735c4cea6121ddccc572df1ded8c",
+      "bytes": 971
+    },
+    "e2e/driver_manifests/batch_00_manifest.json.gz": {
+      "sha256": "5c80ae1cbdc23b8baa7da4e009b0f38646860c994a8768d67ab019e5b82e8819",
+      "bytes": 86434
+    },
+    "e2e/driver_manifests/batch_01_manifest.json.gz": {
+      "sha256": "bc74f307138a6f3036e2a085fd4a9aa2f62c20174b279108a670d3c0c65d37a5",
+      "bytes": 86725
+    },
+    "e2e/driver_manifests/batch_02_manifest.json.gz": {
+      "sha256": "6cb0339298379a5d30fec05f7bf4dab501df9a1bd8c869f178db2bf327155f50",
+      "bytes": 86978
+    },
+    "e2e/driver_manifests/batch_03_manifest.json.gz": {
+      "sha256": "28f1dc223be625c73bb86896b64722386a127e40dbf0f530222238ccf818205d",
+      "bytes": 87002
+    },
+    "e2e/driver_manifests/batch_04_manifest.json.gz": {
+      "sha256": "ee801e7b29fda8a2fd7a0fe564ad2c560ad3c3d9b174435aea23c3c6fdfcde45",
+      "bytes": 86913
+    },
+    "e2e/driver_manifests/batch_05_manifest.json.gz": {
+      "sha256": "0ec60c21eca597a5a13c4b7fa37f1428569ce15a7c2122c8257d379b1b4a8226",
+      "bytes": 86911
+    },
+    "e2e/driver_manifests/batch_06_manifest.json.gz": {
+      "sha256": "cf96ce53505addcfb144bd15ebf6a4e4066cd85d0e7155d5f7612630e8e809f2",
+      "bytes": 87113
+    },
+    "e2e/driver_manifests/batch_07_manifest.json.gz": {
+      "sha256": "fc3b4e2c668ec5932072e769f5683a1c09a9a0e8483f0b32b607babca4b0aa3a",
+      "bytes": 87008
+    },
+    "e2e/e2e_from_logits.json": {
+      "sha256": "5372b6df0263e56c742667d67c6d1ab8b2693138edc43c4c0b7a05d15e1f849d",
+      "bytes": 3857
+    },
+    "e2e/inputs_from_logits.json": {
+      "sha256": "836231449567880a6f17a006a617ea5ea12ef9aefabc812b65da404dd37311a8",
+      "bytes": 1418483
+    },
+    "e2e/metrics_from_logits.csv": {
+      "sha256": "b22aa4f126531dfff24d24e9731b4bdff3ada4534ab58274c468c0f9db10016c",
+      "bytes": 1369142
+    },
+    "e2e/run_log.txt": {
+      "sha256": "8ccc79b1168e50e916e7abe157d67a9c22c57693e5acd0d7bbbf0b724434b083",
+      "bytes": 523
+    },
+    "figures/fig1_paper_vs_ours.png": {
+      "sha256": "ec378efc9aba21925ca675b16b34cd8b5fda8938e58425701930f36a3335678f",
+      "bytes": 57207
+    },
+    "figures/fig2_warmup_threshold.png": {
+      "sha256": "df948c1900350b6b8251a70a7c272a176ef2cdd23f6eaf98471d39b61aa00406",
+      "bytes": 84437
+    },
+    "figures/fig3_e13_pm_candidates.png": {
+      "sha256": "259aef876dd4a8a427c57234201f2eb13341159110fc7dc07add464f098bdb5d",
+      "bytes": 46792
+    },
+    "methodology_decisions.md": {
+      "sha256": "c09497a2b01fbe50db203772d6bb65cca67891dcc6f66678501c9a71e8b36f2a",
+      "bytes": 10674
+    },
+    "reproducibility_instructions.md": {
+      "sha256": "0dc6eefb8e9c529bd8edb1e544d866afe5b046523b69e77e6a34e3f481688254",
+      "bytes": 7459
+    },
+    "reproduction_report.md": {
+      "sha256": "01ea6aa2f7782b15c31795536a27c925146b0506e070c40a2925bd394911f05a",
+      "bytes": 14962
+    },
+    "stage9_metric_value_diffs.csv": {
+      "sha256": "e8d16dcc0982b594331e10249c34077c710c11bf8c2a24ab2e0f9d82e219c2f1",
+      "bytes": 908
+    },
+    "stage9_reconciliation.csv": {
+      "sha256": "03e14cbbe87b30534d6dfdf7c6803738eafd4cfc8e32a73550925557c7db2e9e",
+      "bytes": 6090
+    },
+    "stage9_reconciliation.json": {
+      "sha256": "62a1f557eb6cf327e0a9adf50ba1dbd10f00a34e039ce2b8fc8969a4679bf699",
+      "bytes": 1320
+    },
+    "table1_comparison.csv": {
+      "sha256": "fb4a11c7aae861c7d43223c4415638179df3472b357896ec0d98079fec51b150",
+      "bytes": 5098
+    }
+  }
+}

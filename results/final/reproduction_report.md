@@ -7,19 +7,26 @@ Data: `JomanaElsaghier/s7-cifar100-table1-checkpoints` (checkpoints unchanged si
 `3f6d77e96ebb9e6ec06d9d1a1c5223af888ef79b`). The previous version of this report is in
 `archive/2026-12-12_fe1dfbb/`.
 
-## Verdict
+## Verdict: **INCONCLUSIVE**
 
-**The printed values were not reproduced quantitatively; the paper's qualitative pattern was.**
-The engineering reproduction is independently verified: an end-to-end re-run from all 4,000 checkpoints
-gives every published correlation exactly.
+The paper's claim is neither verified nor falsified by this experiment.
 
-Under the approved protocol (E1–E16), **2 of 24** reproduced correlations agree with the paper within the
-combined paper + reproduction uncertainty (E16 rule, which needs ≥ 20/24). 0/24 lie within the printed ±
-alone, 1/24 with a rounding allowance, and 3/24 within 0.05. Mean |Δρ| = 0.205, max 0.568. The ordering of
-the 24 values agrees well (Spearman 0.887, Pearson 0.943). The truthful fine-binned rows reproduce
-(err vs ConfCEcorr(qua,2000): 0.997 vs 0.998; err vs LinCEcw(qua,2000): 0.994 vs 0.994). The central
-qualitative claim holds: truthful errors agree across bin counts more than non-truthful ones (mean
-cross-bin ρ: ConfECE 0.45, ConfCE 0.48 vs ConfCEcorr 0.71, LinCEcw 0.79; paper 0.12, 0.20 vs 0.54, 0.93).
+- **Reproduced (qualitative):** truthful errors agree across bin counts more than non-truthful ones (mean cross-bin ρ:
+  ConfECE 0.45, ConfCE 0.48 vs ConfCEcorr 0.71, LinCEcw 0.79; paper 0.12, 0.20 vs 0.54, 0.93). The two truthful
+  fine-binned rows match (err vs ConfCEcorr(qua,2000): 0.997 vs 0.998; err vs LinCEcw(qua,2000): 0.994 vs 0.994).
+- **Not reproduced (quantitative):** under the approved protocol (E1–E16), **2 of 24** reproduced correlations agree with
+  the paper within the combined paper + reproduction uncertainty (E16 rule, which needs ≥ 20/24). 0/24 lie within the
+  printed ± alone, 1/24 with a rounding allowance, and 3/24 within 0.05. Mean |Δρ| = 0.205, max 0.568. The ordering
+  of the 24 values agrees well (Spearman 0.887, Pearson 0.943).
+- **Why not falsified:** this is an independent re-training; the authors' checkpoints and scripts are unreleased. The
+  protocol details the table depends on are unstated (warm-up threshold and split, aggregation, ± procedure, L-BFGS
+  settings). The largest gaps are in rows that react strongly to the temperature fit (§7). The experiment cannot show
+  that the authors' numbers are wrong.
+- **Engineering:** independently verified. An end-to-end re-run from all 4,000 checkpoints gives every published
+  correlation exactly, and an audit that imports nothing from `src/` re-derives all 408.
+- **Test-label use in selection (audit finding, §3a):** the approved warm-up filter (E12) reads **test-split** error,
+  so test labels decide which checkpoints are pooled. With the same filter on the validation split, 14 of 4,000
+  selections change, no ρ moves by more than 0.0037, and the verdict is identical.
 
 ## 1. Objective and paper methodology
 
@@ -72,6 +79,16 @@ own logits, so every warm-up and aggregation arm is an exact row filter of one p
 | warm-up filter | driver default on real data | `frac_175`: 79/100 kept = {err ≤ 0.6}; across both drivers |
 | floating-point differences | gradient at both temperatures for all 61 checkpoints whose T differs | the differences come from L-BFGS-B stopping points within ~1e-8 of the optimum (`audit/temperature_diff_61_checkpoints.json`); see next row |
 | strict E9 convergence | 31/4,000 fits (29 in Stage 8) stop at \|f′\| ≤ 2.9e-8, above the 1e-8 criterion | re-scored at the Brent root: β ≤ 1.2e-8 rel., metrics ≤ 6.7e-7 rel., **no ρ changes** in any arm (`audit/e9_nonconvergence_impact.json`) |
+
+## 3a. Test-data leakage in checkpoint selection
+
+`src/evaluation.py: predict` computes `err` from the **test** labels, and `WarmupPolicy.keep_record(rec.err)` applies
+the E12 threshold in both drivers and in `final_analysis.py`. Test labels therefore select the pool. Temperature
+fitting uses validation data only. Validation error for all 4,000 checkpoints was computed from their validation logits
+(`leakage_correction/validation_error_4000.csv`; file hashes re-verified). With the threshold applied to the validation
+split, 3,222 checkpoints are kept (3,209 in common with the test filter). Mean |Δ| = 0.2058 vs 0.2052, rank agreement
+0.887 in both, E16 2/24 in both, and the largest change in any ρ is 0.0037. Full audit:
+`audit/test_leakage_audit.md`; tables: `leakage_correction/`.
 
 ## 4. All 24 Table 1 comparisons (approved protocol)
 
@@ -165,7 +182,7 @@ rows within the rounding-aware printed ±, so the verdict does not depend on E11
 | ConfECE/ConfCE formulas, bin conventions, ties | not fully specified | inferred / project conventions E1–E8 |
 | L-BFGS settings | "L-BFGS" | β-parameterised L-BFGS-B, \|f′\| ≤ 1e-8, Brent cross-check (E9) |
 | aggregation | not stated | pooled (E11) |
-| warm-up threshold | "filtered by classification error", no value | err ≤ 0.60 on the test split (E12, project-selected) |
+| warm-up threshold | "filtered by classification error", no value or split | err ≤ 0.60 on the **test** split (E12, project-selected; validation-split variant in §3a) |
 | ± procedure | "1.96 standard deviations" | trace-cluster bootstrap (E13, project convention) |
 | success criteria | none | E16 rule (post hoc) |
 
@@ -175,6 +192,8 @@ rows within the rounding-aware printed ±, so the verdict does not depend on E11
 - E1/E2 are inferred definitions; E3–E9 settings and E11–E16 are project conventions. 0.60 (E12) and the
   E13 procedure are **not** author-specified.
 - E14's temperature gate and E16's rule were fixed after the data were seen (labelled post hoc).
+- The approved warm-up filter uses test labels to select checkpoints (§3a). This is disclosed, and a validation-split
+  variant is reported. The published approved-arm numbers are not an evaluation on a test set untouched by selection.
 - 31 temperature fits miss the strict E9 criterion by < 3e-8. This is immaterial (no ρ changes), but E9's
   solver could be tightened, e.g. with a Brent polish.
 - Not run: the logit-dependent C5 identity, the loss-scale checks, a test-example bootstrap, the C6 noise

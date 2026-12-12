@@ -1,0 +1,43 @@
+{
+  "what": "Table 1 with the E12 warm-up filter read from the validation split (no test labels in selection)",
+  "inputs": {
+    "metrics_csv": {
+      "size": 1365123,
+      "sha256": "653e7f7634563a9b8c3ada5342441ad122fc077772c4b68fbe50fe3fae3f7099",
+      "git_blob_sha1": "153b053a5f0c40643978f5524c63f186f342b31a"
+    },
+    "val_err_csv": {
+      "size": 461198,
+      "sha256": "bdbd830fd7ffc1a2f99b78e7cecfad68d556304ee5cc1244c4e62938c3f6edb6",
+      "git_blob_sha1": "0e55ca5f32db74a177e79b69fb0322bc950c1885"
+    }
+  },
+  "validation_filter_err_le_0.60": {
+    "n_checkpoints": 3222,
+    "traces": 34,
+    "mean_abs_delta": 0.20575777053926234,
+    "max_abs_delta": 0.5682508450540598,
+    "within_pm": 0,
+    "within_pm_rounding_aware": 1,
+    "rank_agreement_spearman": 0.8867145241145838,
+    "pearson": 0.9436400928493232
+  },
+  "test_filter_err_le_0.60_published": {
+    "n_checkpoints": 3210,
+    "traces": 34,
+    "mean_abs_delta": 0.20520783128004486,
+    "max_abs_delta": 0.5684227650478264,
+    "within_pm": 0,
+    "within_pm_rounding_aware": 1,
+    "rank_agreement_spearman": 0.8867145241145838,
+    "pearson": 0.942876327934715
+  },
+  "max_abs_rho_change_val_vs_test_filter": 0.003657,
+  "e16_rows_pass_valfilter": 2,
+  "e16_quantitative_verdict_valfilter": "NOT REPRODUCED",
+  "bootstrap": {
+    "method": "trace_cluster_bootstrap",
+    "n_boot": 2000,
+    "seed": 20261212
+  }
+}

@@ -1,0 +1,10 @@
+batch 1/8 done
+batch 2/8 done
+batch 3/8 done
+batch 4/8 done
+batch 5/8 done
+batch 6/8 done
+batch 7/8 done
+batch 8/8 done
+{"rows": 4000, "out": "/home/jomanamah3/work/valerr/validation_error.csv"}
+exit 0

@@ -35,7 +35,7 @@ A source edit to any E1–E16 text fails `verify_decisions()` and the build
 | E9 | temperature: convex 1-D solve in β = 1/T, L-BFGS-B, \|f′\| ≤ 1e-8, Brent cross-check, β ∈ [0, 1e4], start β = 1, maxiter 500 | objective/method [Paper] p22; settings [Team] | see §3: 31/4,000 fits stop at \|f′\| ≤ 2.9e-8, which changes no ρ |
 | E10 | LinECE = norm of the per-bin sum | [Paper] Def. 2.1 p5 | LinCEcw rows |
 | E11 | **pooled** Spearman over all kept checkpoints (primary); `per_trace_mean` sensitivity | [Team]; the paper never states its aggregation | primary vs per-trace: mean \|Δ\| 0.205 vs 0.233 |
-| E12 | warm-up: keep a checkpoint iff **test error ≤ 0.60**; `none`, `drop_first:<n>`, other thresholds as sensitivity | mechanism [Paper] p22; **0.60 is [Team]**, not the authors' | 3,210/4,000 kept; six low-data traces drop out entirely |
+| E12 | warm-up: keep a checkpoint iff **test error ≤ 0.60**; `none`, `drop_first:<n>`, other thresholds as sensitivity | mechanism [Paper] p22; **0.60 and the test split are [Team]**, not the authors' | 3,210/4,000 kept; six low-data traces drop out entirely; **test labels select checkpoints** (validation variant: same verdict) |
 | E13 | ± = 1.96 × SD of a **trace-cluster bootstrap** of the pooled Spearman (B = 2000, seed 20261212, one generator per row); checkpoint-iid bootstrap as the paper-comparable sensitivity | [Team]; the paper's procedure is not recoverable | `ours_pm_trace_cluster_bootstrap` in `table1_comparison.csv` |
 | E14 | validation gates (§4) | [Team]; the temperature gate is [Post hoc] | all gates pass (`e14_gates.json`) |
 | E15 | secondary analyses: C3 identity, partial Spearman given err; exploratory, outside the verdict | [Team] (Stage 2 proposals) | `e15_partial_spearman.csv` |
@@ -63,6 +63,11 @@ nothing, which goes beyond filtering "warm-up epochs". If the printed ± are Fis
 N ≈ 3,530, i.e. err ≤ ~0.71 on our pool (§3). The verdict is NOT REPRODUCED for every threshold.
 *Alternatives:* no filter; drop first k epochs; 0.50/0.70; a per-trace relative rule (not used, because
 it would be new methodology).
+
+*Leakage (audit 2026-12-12):* E12 reads **test-split** error, so test labels select checkpoints
+(`audit/test_leakage_audit.md`). E12 is kept as approved and published, with this disclosed. A validation-split variant
+(`leakage_correction/`) changes 14/4,000 selections and at most 0.0037 in any ρ, and gives the same verdict.
+Recommendation for future use: filter on the validation split.
 
 *Correction carried forward:* the Stage 9 numbers originally cited for E11/E12 (0.2032 → 0.1011) came
 from per-checkpoint values computed outside the pinned pipeline (temperatures ~2 % higher). Pinned
@@ -121,7 +126,7 @@ These results inform interpretation only and are not part of the verdict.
 
 Row PASS iff |ours − paper| ≤ √(pm_paper² + pm_E13²); the table counts as **reproduced** iff ≥ 20/24 rows
 pass; a qualitative check (truthful families have higher mean cross-bin ρ than non-truthful ones) is
-reported separately. Result (`e16_verdict.json`): 2/24 rows pass → **NOT REPRODUCED**; strict printed ±
+reported separately. Result (`e16_verdict.json`): 2/24 rows pass → quantitatively **NOT REPRODUCED**; the overall verdict on the claim is **INCONCLUSIVE**; strict printed ±
 0/24, rounding-aware 1/24, |Δ| ≤ 0.05 3/24; qualitative pattern **holds**. The rule was fixed after the
 results were known. That does not bias the verdict: no candidate rule gives more than 3/24.
 

@@ -1,0 +1,29 @@
+{
+  "threshold": 0.6,
+  "n_kept_test_filter": 3210,
+  "n_kept_validation_filter": 3222,
+  "n_both": 3209,
+  "only_test_filter": [
+    "frac_175__epoch020"
+  ],
+  "only_validation_filter": [
+    "frac_175__epoch021",
+    "frac_175__epoch025",
+    "frac_200__epoch011",
+    "frac_200__epoch013",
+    "frac_250__epoch012",
+    "frac_250__epoch015",
+    "frac_300__epoch009",
+    "frac_325__epoch008",
+    "frac_325__epoch009",
+    "frac_350__epoch008",
+    "frac_400__epoch008",
+    "frac_675__epoch003",
+    "frac_925__epoch003"
+  ],
+  "traces_test_filter": 34,
+  "traces_validation_filter": 34,
+  "val_vs_test_err_spearman_all_4000": 0.997370857747794,
+  "max_abs_val_minus_test_err": 0.03920000000000001,
+  "checkpoints_within_1e-9_of_threshold": []
+}

@@ -3,7 +3,7 @@
     "paper": "arXiv:2510.06388v2",
     "table": "Table 1 (tab:trend-spearman), PDF p22, within-model column; Appendix F p21-22",
     "stage": "final audited release",
-    "updated_utc": "2026-12-12T10:50:00Z"
+    "updated_utc": "2026-12-12T11:15:00Z"
   },
   "repository": {
     "github": "Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration",
@@ -44,7 +44,7 @@
   },
   "tests": {
     "command": "python -m pytest",
-    "result": "329 passed, 2 skipped",
+    "result": "331 passed, 2 skipped",
     "skipped": [
       "tests/test_train_exactness.py (needs CUDA + Stage 7 fixtures)",
       "tests/test_train_resume.py (targets superseded 7bf907d trainer)"
@@ -91,7 +91,9 @@
     "rank_agreement": 0.8867,
     "pearson": 0.9429,
     "quantitative_verdict": "NOT REPRODUCED",
-    "qualitative_pattern_holds": true
+    "qualitative_pattern_holds": true,
+    "overall_verdict": "INCONCLUSIVE",
+    "overall_reason": "Qualitative pattern reproduced (truthful > non-truthful cross-bin agreement; truthful fine-bin rows match); printed Table 1 values not reproduced (E16 rows below). Not falsified: independent re-training (authors' checkpoints and scripts unreleased), unstated protocol details (warm-up threshold and split, aggregation, +/- procedure, L-BFGS settings), largest gaps in temperature-sensitive rows."
   },
   "budget": {
     "cap_usd": 30,
@@ -109,16 +111,33 @@
     "non-truthful gap attributed to temperature-fit sensitivity by inference only",
     "E14 temperature gate and E16 set post hoc",
     "logit-dependent C5/scale checks not run",
-    "OpenReview supplement not inspected"
+    "OpenReview supplement not inspected",
+    "E12 selection uses test labels (disclosed; validation variant gives the same verdict)"
   ],
   "artifacts": {
     "CHANGELOG.md": {
-      "sha256": "dbb0b60030a5607cba8f2c3d4152d86520e29adbd65a1f1b33865ea49cbbeac5",
-      "bytes": 1731
+      "sha256": "05086effaa051181ccca18d92d97a8858fe4e9f782e1987e86b39a2d2ec053df",
+      "bytes": 2672
     },
     "analysis_manifest.json": {
       "sha256": "d08e4cca009696249eb8ee9335f3bd65821c724834efedc38a951b42233a9ac0",
       "bytes": 1774
+    },
+    "archive/2026-12-12_c1e1738/CHANGELOG.md": {
+      "sha256": "dbb0b60030a5607cba8f2c3d4152d86520e29adbd65a1f1b33865ea49cbbeac5",
+      "bytes": 1731
+    },
+    "archive/2026-12-12_c1e1738/e16_verdict.json": {
+      "sha256": "4a13f5d1f3b73ba3201ddeb35550edd37362735c4cea6121ddccc572df1ded8c",
+      "bytes": 971
+    },
+    "archive/2026-12-12_c1e1738/methodology_decisions.md": {
+      "sha256": "c09497a2b01fbe50db203772d6bb65cca67891dcc6f66678501c9a71e8b36f2a",
+      "bytes": 10674
+    },
+    "archive/2026-12-12_c1e1738/reproduction_report.md": {
+      "sha256": "01ea6aa2f7782b15c31795536a27c925146b0506e070c40a2925bd394911f05a",
+      "bytes": 14962
     },
     "archive/2026-12-12_fe1dfbb/analysis_manifest.json": {
       "sha256": "2f8e876c98c1ffbaf158623c96b1dfb13f856207bb181908af552533a76d63e8",
@@ -232,6 +251,10 @@
       "sha256": "f2277c5a9584244150310aec0a65fda20fd6fbd43ea7153b1bbc39b612f7029e",
       "bytes": 16438
     },
+    "audit/test_leakage_audit.md": {
+      "sha256": "a4269c56e0338962dda9f2d20a4675c9698459fcf5e3892ecff10993f476cd99",
+      "bytes": 6626
+    },
     "e13_candidates.csv": {
       "sha256": "25240fc9485abdc566fd3f5bc53c4f5f468c574841e48fd3501ec85c14257ffe",
       "bytes": 5302
@@ -257,8 +280,8 @@
       "bytes": 1018
     },
     "e16_verdict.json": {
-      "sha256": "4a13f5d1f3b73ba3201ddeb35550edd37362735c4cea6121ddccc572df1ded8c",
-      "bytes": 971
+      "sha256": "53f7558c019c96a6629bf5b9d29d5da3770798c80fc95d830140facbfb37556f",
+      "bytes": 1615
     },
     "e2e/driver_manifests/batch_00_manifest.json.gz": {
       "sha256": "5c80ae1cbdc23b8baa7da4e009b0f38646860c994a8768d67ab019e5b82e8819",
@@ -320,17 +343,45 @@
       "sha256": "259aef876dd4a8a427c57234201f2eb13341159110fc7dc07add464f098bdb5d",
       "bytes": 46792
     },
+    "leakage_correction/arms_valfilter.csv": {
+      "sha256": "e2504e6f545d14078a0ff531a03b244aac398d9f8af5fcc0b2e7edf1bac89aef",
+      "bytes": 44609
+    },
+    "leakage_correction/arms_valfilter_summary.csv": {
+      "sha256": "32a806924a0a5156e9490ea09ecc56e5951154131995c657afe232502885e5a4",
+      "bytes": 3751
+    },
+    "leakage_correction/selection_overlap.json": {
+      "sha256": "a09474e7cc2450bc597b63eba4d01e09c5e670b4c17b0072f5a120c46be89ff8",
+      "bytes": 752
+    },
+    "leakage_correction/summary.json": {
+      "sha256": "fa309a1c14478e99e81eba42cc53fe9332116442c023a15b3718b2943ca7549f",
+      "bytes": 1404
+    },
+    "leakage_correction/table1_comparison_valfilter.csv": {
+      "sha256": "a7db47d68f7a6587b95183a86337079fabd35f89626d6996933ce467d5352a96",
+      "bytes": 2797
+    },
+    "leakage_correction/validation_error_4000.csv": {
+      "sha256": "bdbd830fd7ffc1a2f99b78e7cecfad68d556304ee5cc1244c4e62938c3f6edb6",
+      "bytes": 461198
+    },
+    "leakage_correction/validation_error_run_log.txt": {
+      "sha256": "db93d92c79671c05214d116b23ea7ddf0deb65225f0d6ec08baa1b580f8f0cee",
+      "bytes": 202
+    },
     "methodology_decisions.md": {
-      "sha256": "c09497a2b01fbe50db203772d6bb65cca67891dcc6f66678501c9a71e8b36f2a",
-      "bytes": 10674
+      "sha256": "0ca2d6ee5b62a1e5e996744bbf8cf7ca2347e6d96ef1a177d575db9e03f41d60",
+      "bytes": 11224
     },
     "reproducibility_instructions.md": {
       "sha256": "0dc6eefb8e9c529bd8edb1e544d866afe5b046523b69e77e6a34e3f481688254",
       "bytes": 7459
     },
     "reproduction_report.md": {
-      "sha256": "01ea6aa2f7782b15c31795536a27c925146b0506e070c40a2925bd394911f05a",
-      "bytes": 14962
+      "sha256": "c754a1d07a5f7c60d26bd73f9deaf3dbc06eeb578a87a70475c0e2098136d5e7",
+      "bytes": 16837
     },
     "stage9_metric_value_diffs.csv": {
       "sha256": "e8d16dcc0982b594331e10249c34077c710c11bf8c2a24ab2e0f9d82e219c2f1",
@@ -348,5 +399,31 @@
       "sha256": "fb4a11c7aae861c7d43223c4415638179df3472b357896ec0d98079fec51b150",
       "bytes": 5098
     }
+  },
+  "leakage_audit": {
+    "finding": "E12 warm-up filter selects checkpoints by TEST-split error (test-label leakage in selection); temperature fitting uses validation only",
+    "validation_filter": {
+      "n_checkpoints": 3222,
+      "mean_abs_delta": 0.2058,
+      "e16_rows_pass": 2
+    },
+    "max_abs_rho_change": 0.003657,
+    "verdict_changed": false,
+    "doc": "audit/test_leakage_audit.md"
+  },
+  "publication": {
+    "github": "results/final on recovery/crash-safe-trainer",
+    "hf_checkpoint_dataset": "JomanaElsaghier/s7-cifar100-table1-checkpoints (results/final mirror; gated)",
+    "hf_artifact_dataset": "JomanaElsaghier/truthful-calibration-2510.06388-table1-artifact (public, Open artifact entry)",
+    "hf_agent_trace": "JomanaElsaghier/truthful-calibration-2510.06388-lor-agent-trace (public)",
+    "space": "Neurips-2026-MLIntern-Repro/truthful-calibration-reproduction"
+  },
+  "submission": {
+    "form": "Neurips-2026-MLIntern-Repro/neurips26-submission-form",
+    "closes_utc": "2026-12-14T11:59:59Z",
+    "submitted_by": "owner (the verdict reason must be the participant's own words; agent-written answers are disqualified)",
+    "verdict": "inconclusive",
+    "agent": "Several agents (ML Intern + Lor)",
+    "category": "Open artifact"
   }
 }

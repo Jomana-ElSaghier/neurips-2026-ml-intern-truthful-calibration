@@ -1,5 +1,17 @@
 # results/final changelog
 
+## 2026-12-12 (later) — leakage audit and hackathon release
+
+- **Leakage audit:** `audit/test_leakage_audit.md`. The E12 warm-up filter selects checkpoints by **test-split**
+  error. Validation error was computed for all 4,000 checkpoints (`leakage_correction/validation_error_4000.csv`), and
+  the approved analysis was re-run with the filter on the validation split (`leakage_correction/`). 14/4,000 selections
+  change, max |Δρ| 0.0037, same verdict. No published file was replaced by these results.
+- **Overall verdict wording:** INCONCLUSIVE (qualitative pattern reproduced; printed values not; not falsified).
+  `e16_verdict.json` gains `overall_verdict`, `overall_reason` and `selection_note`. All numbers are unchanged
+  (the regenerated CSVs are byte-identical).
+- `reproduction_report.md` and `methodology_decisions.md` updated accordingly; the previous versions are in the
+  git history and in `archive/2026-12-12_c1e1738/`.
+
 ## 2026-12-12 — final audited release (GitHub `dcf5dc9` code + this deliverables commit)
 
 Superseded files are preserved byte-for-byte in `archive/2026-12-12_fe1dfbb/` (= git `fe1dfbb:results/final`,
