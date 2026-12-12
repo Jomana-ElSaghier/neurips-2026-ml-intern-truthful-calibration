@@ -38,7 +38,7 @@ and CIFAR-100 under `/tmp`; `tests/test_train_resume.py` targets the superseded 
 ```bash
 REV=3f6d77e96ebb9e6ec06d9d1a1c5223af888ef79b
 HF_TOKEN="$HF_TOKEN_JOMANA" hf download JomanaElsaghier/s7-cifar100-table1-checkpoints \
-  results/table1/pooled_none/metrics.csv results/stage9/variants_per_checkpoint.csv \
+  results/table1/pooled_none/metrics.csv results/stage9/variants_per_checkpoint.csv logits_manifest_v3.json \
   --repo-type dataset --revision "$REV" --local-dir hfdata
 python experiments/final_analysis.py --metrics hfdata/results/table1/pooled_none/metrics.csv \
   --stage9-variants hfdata/results/stage9/variants_per_checkpoint.csv --out results/final
@@ -53,10 +53,23 @@ seed 20261212, B = 2000): a rerun is byte-identical to the committed `results/fi
 (check with `sha256sum` against `PROJECT_STATE.json` → `artifacts`). PNG figures are not
 byte-stable across matplotlib versions.
 
-## 3. End-to-end from the logits (approved protocol; not run in Stage 10)
+## 3. End-to-end from the logits (run in Stage 10: identical correlations, see `e2e/e2e_from_logits.json`)
 
 This recomputes every metric from the 4,000 NPZ files (16.32 GB) with the approved defaults.
 Each checkpoint is streamed, so peak memory is one checkpoint.
+
+**Less than ~17 GB free disk** (how Stage 10 ran it, 68 min on 2 vCPU): score the pool in batches,
+then derive every arm from the merged per-checkpoint table:
+
+```bash
+HF_TOKEN="$HF_TOKEN_JOMANA" python experiments/run_streaming_in_batches.py \
+  --work e2e --manifest hfdata/logits_manifest_v3.json --batch 5    # resumable; ~4 GB peak disk
+python experiments/final_analysis.py --metrics e2e/metrics_merged.csv --out e2e/final \
+  --allow-unpinned-input
+# compare e2e/final/arms_correlations.csv with results/final/arms_correlations.csv
+```
+
+**Enough disk for the whole pool:** run the driver directly:
 
 ```bash
 HF_TOKEN="$HF_TOKEN_JOMANA" hf download JomanaElsaghier/s7-cifar100-table1-checkpoints \

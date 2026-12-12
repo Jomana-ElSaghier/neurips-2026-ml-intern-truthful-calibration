@@ -29,7 +29,7 @@ ConfCE 0.48, ConfCEcorr 0.71, LinCEcw 0.79; paper 0.12, 0.20, 0.54, 0.93).
 | pool | 40 traces (full + 2.5 %…97.5 % subsets) × 100 epochs = 4,000 checkpoints, 16.32 GB; paths and sizes match `logits_manifest_v3.json` (4,000/4,000, checked against the HF tree at the revision above) |
 | provenance | Not the authors' checkpoints (none are released; Stage 4 class D). Re-trained with the paper's recipe (App. F p22); 11 traces were generated in Stage 7 with the crash-safe trainer (`96b3159`), which per the `96b3159` commit record matched the original trainer bit-for-bit in a 3-epoch A10G test (not re-run here) |
 | metrics | pinned `src/` (E1–E10), temperature fitted on validation logits only (E9), metrics on test logits |
-| per-checkpoint values | Stage 8 `results/table1/pooled_none/metrics.csv` (sha256 in §7); Stage 8 acceptance passed; `src/` metric/evaluation code is unchanged since the Stage 8 commit `2b8b638` |
+| per-checkpoint values | Stage 8 `results/table1/pooled_none/metrics.csv`; independently re-scored from the 4,000 NPZ files in Stage 10 (`e2e/`), identical correlations; `src/` metric/evaluation code unchanged since `2b8b638` |
 | approved arm | pooled (E11), err ≤ 0.60 (E12): 3,210 checkpoints; traces `frac_025`…`frac_150` (six traces) have no epoch with err ≤ 0.60 and drop out entirely |
 | analysis | `experiments/final_analysis.py`: each arm is an exact row filter of the per-checkpoint file followed by the drivers' own `evaluation.correlate`. It reproduces the four published Stage 8 arms to max |Δρ| = 0.0 |
 
@@ -142,6 +142,7 @@ error (`e15_partial_spearman.csv`).
 - Test suite: 302 passed, 2 skipped (GPU-only trainer exactness harness; stale CPU harness for the
   superseded 7bf907d trainer), on commit with E1–E12 fingerprint `e456be51…`.
 - Stage 8 arms recomputed from the per-checkpoint file: max |Δρ| = 0.0 for all four arms.
+- End-to-end from the 4,000 checkpoints: every correlation identical (max |Δρ| = 0.0); see §7.
 - Stage 9 values reproduced exactly from its own file (0.2032 / 0.1011 / 0.0973).
 - E14 gates on all 4,000 checkpoints: C3 identity max relative error 4.3e-16; C7 bounds 0 violations;
   n = 5000 everywhere; 4,000 unique (trace, epoch); all finite (`e14_gates.json`).
@@ -150,16 +151,19 @@ error (`e15_partial_spearman.csv`).
 
 ## 7. Limitations and reproducibility statement
 
-- **Not end-to-end re-run in Stage 10.** The approved-arm numbers are exact row filters of the
-  Stage 8 per-checkpoint metrics (metrics do not depend on which other checkpoints are pooled, and
-  Stage 8 showed filtering is exact). A fresh `reproduce_table1_streaming.py` run with the new
-  default `--warmup err_threshold:0.6` over the 16.3 GB pool was **not** executed: this sandbox has
-  no token for the gated dataset (`HF_TOKEN_JOMANA` absent; the HF connector is read-only text).
-  This is the one remaining confirmation step (`reproducibility_instructions.md` §3).
+- **End-to-end re-run from the logits (done 2026-12-12, after `HF_TOKEN_JOMANA` was provided).**
+  All 4,000 NPZ files were re-scored with the pinned pipeline (`run_streaming_in_batches.py` →
+  `reproduce_table1_streaming.py`, 8 batches, 68 min on 2 vCPU). The input digest equals Stage 8's
+  (`4194a705…`), and every file's sha256 equals `logits_manifest_v3.json`. Metrics agree with Stage 8
+  to ≤ 2.7e-7 relative (temperatures ≤ 7.3e-9, within the E9 tolerance on a different build). All
+  408 arm × pair correlations are identical (max |Δρ| = 0.0). With the default
+  `--warmup err_threshold:0.6`, the driver kept exactly the error ≤ 0.6 checkpoints on `frac_175`
+  (79/100). Evidence: `e2e/e2e_from_logits.json`, `e2e/metrics_from_logits.csv`.
 - Within-model column only; one architecture; one training run per trace; ConfECE/ConfCE
   definitions inferred (E1/E2); temperature-fit settings assumed (E9); E11/E12 are team conventions;
   E13–E16 are unapproved.
-- Logit-dependent checks (C5 identity, loss-scale checks, test-example bootstrap) were not run.
+- Logit-dependent checks (C5 identity, loss-scale checks, test-example bootstrap) were not run;
+  they need decisions under E14/E15 first.
 - The OpenReview supplementary material (said in v1 to contain code) was not inspected (OpenReview
   blocks automated access).
 - Disagreement is not evidence that the paper is wrong. It shows that an implementation consistent

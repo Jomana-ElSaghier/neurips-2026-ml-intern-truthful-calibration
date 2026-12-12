@@ -3,7 +3,7 @@
     "paper": "arXiv:2510.06388v2",
     "table": "Table 1 (tab:trend-spearman), PDF p22, within-model column",
     "stage": "10 (final)",
-    "updated_utc": "2026-12-12T08:20:00Z"
+    "updated_utc": "2026-12-12T09:55:00Z"
   },
   "repository": {
     "github": "Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration",
@@ -12,7 +12,7 @@
     "stage10_commits": {
       "fb0df6b": "tests/drivers aligned with approved E11/E12; suite green",
       "f9c90e9": "final analysis, E13 investigation, E14/E15 diagnostics",
-      "next": "results/final deliverables (this file's commit)"
+      "next": "results/final deliverables and end-to-end evidence"
     },
     "analysis_code_commit": "f9c90e9"
   },
@@ -27,8 +27,8 @@
       "total_bytes_gb": 16.32,
       "manifest": "logits_manifest_v3.json",
       "paths_and_sizes_match_manifest": true,
-      "sha256_checked": false,
-      "sha256_note": "LFS oids are masked for unauthenticated reads of the gated repo"
+      "sha256_checked": true,
+      "sha256_note": "all 4,000 Hub LFS sha256 equal logits_manifest_v3.json (authenticated read, 2026-12-12)"
     },
     "stage8_results_verified": "20 text artifacts under results/ match HF git blob ids; Stage 8 artifact_sha256 entries match"
   },
@@ -73,20 +73,16 @@
     "cap_usd": 30,
     "prior_estimate_usd": 4.6,
     "stage10_compute_usd": 0.0,
-    "stage10_note": "all Stage 10 work ran on the Lor sandbox CPU; no GPU/HF jobs; Lor credit balance 68.20 USD on 2026-12-12 (not the project's HF spend meter)"
+    "stage10_note": "all Stage 10 work, including the 68-min end-to-end re-run, ran on the Lor sandbox CPU; no GPU or HF jobs; 0 USD"
   },
   "access": {
     "github": "push to recovery/crash-safe-trainer verified as Jomana-ElSaghier",
-    "huggingface": "read-only via Lor HF connector (JomanaElsaghier, text files only); HF_TOKEN_JOMANA not present in this sandbox -> no NPZ download, no HF write",
-    "blocked": [
-      "publishing results/final to the HF dataset",
-      "end-to-end logits re-run of the approved arm"
-    ]
+    "huggingface": "HF_TOKEN_JOMANA provided via secure paste 2026-12-12: identity JomanaElsaghier, fine-grained, repo read+write",
+    "blocked": []
   },
   "next_actions": [
     "user decisions on E13-E16 (methodology_decisions.md section 6)",
-    "optional: run reproducibility_instructions.md section 3 with HF_TOKEN_JOMANA to confirm the approved arm end-to-end",
-    "optional: mirror results/final to the HF dataset under results/final/ (additive) once a write token is available"
+    "acknowledge the corrected E11/E12 evidence (section 1.1)"
   ],
   "artifacts": {
     "analysis_manifest.json": {
@@ -125,6 +121,14 @@
       "sha256": "0e60dcc2b1d0bc0e96c38d4739102c3e93bdd28027dd1d1c16f54704c3d19d0f",
       "bytes": 1018
     },
+    "e2e/e2e_from_logits.json": {
+      "sha256": "5372b6df0263e56c742667d67c6d1ab8b2693138edc43c4c0b7a05d15e1f849d",
+      "bytes": 3857
+    },
+    "e2e/metrics_from_logits.csv": {
+      "sha256": "b22aa4f126531dfff24d24e9731b4bdff3ada4534ab58274c468c0f9db10016c",
+      "bytes": 1369142
+    },
     "figures/fig1_paper_vs_ours.png": {
       "sha256": "284beca0eff774772aa5a929efa8f1c8c8525d0cf241d7b513df01a7f5c5b64f",
       "bytes": 57109
@@ -142,12 +146,12 @@
       "bytes": 13015
     },
     "reproducibility_instructions.md": {
-      "sha256": "102c1cea4b80357d37df57d6fda4904758d0aa4cbd3c41ed6a09a4d5e25bbfe6",
-      "bytes": 4867
+      "sha256": "fc1236e980497a037dbda0b46f15d939ecd18b3343ce158fa6514764e62dc0e3",
+      "bytes": 5529
     },
     "reproduction_report.md": {
-      "sha256": "afa17ac963c47edd48ad87d5f80bf3cb5f0c1e5834626a4921ac1c5ba23aedd4",
-      "bytes": 12861
+      "sha256": "f7384ff4057ad8d02a13e469c9915844a54aeb510cc5ffaf5b91e064041afda6",
+      "bytes": 13221
     },
     "stage9_metric_value_diffs.csv": {
       "sha256": "e8d16dcc0982b594331e10249c34077c710c11bf8c2a24ab2e0f9d82e219c2f1",
@@ -179,5 +183,17 @@
     },
     "paper_v2_source_tgz_sha256": "284a42c01bbfcadc4d7b276a3fb69600c1ac0bbd1626897af6e8754907678994",
     "paper_v2_pdf_sha256": "200a9ab30e23c5eeb20f34f9203a7369f2f28e2dab8e7079f2a58cc536091d6a"
+  },
+  "e2e_from_logits": {
+    "done": true,
+    "identical_correlations": true,
+    "max_abs_d_rho": 0.0,
+    "inputs_sha256": "4194a705a33050df51f76ba67906adae7ebed914fd932b45215ef48d206d8da9",
+    "max_rel_metric_diff_vs_stage8": 2.7e-07,
+    "evidence": "e2e/e2e_from_logits.json"
+  },
+  "publication": {
+    "github": "results/final/ on recovery/crash-safe-trainer",
+    "hf_mirror": "results/final/ on JomanaElsaghier/s7-cifar100-table1-checkpoints (additive upload; checkpoints/ and logits_manifest* untouched)"
   }
 }
