@@ -72,11 +72,15 @@ The temperature is fitted on validation logits and labels only; tests check
 that changing test labels or test logits leaves every fitted temperature
 unchanged.
 
-`--aggregation` is required because the paper does not state whether its
-Spearman calculation was pooled or per-trace (E11). `--warmup` defaults to
-`none`, an explicitly recorded assumption because the paper's warm-up filter
-uses classification error but does not give the exact threshold/procedure
-(E12). No uncertainty interval is emitted (E13).
+`--aggregation` must be named explicitly. The approved project default (E11,
+2026-12-12) is `pooled`; `per_trace_mean` is a sensitivity arm. The paper does
+not state which it used, so `pooled` is a team convention, not the authors'.
+`--warmup` defaults to `err_threshold:0.6` (E12, approved 2026-12-12): a
+checkpoint enters the pool only if its test classification error is `<= 0.6`.
+Appendix F (p22) confirms warm-up epochs are filtered by classification error
+but gives no threshold; 0.6 is our operational choice. `--warmup none` and
+`--warmup drop_first:<n>` remain as sensitivity arms. No uncertainty interval
+is emitted (E13 open).
 
 ## Scope and non-goals
 

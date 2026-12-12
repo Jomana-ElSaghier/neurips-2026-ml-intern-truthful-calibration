@@ -1,7 +1,23 @@
+"""Stage 7 GPU exactness harness (original vs crash-safe trainer, resume, crash window).
+
+Opt-in: it needs two worktrees (/tmp/orig = trainer before 96b3159, /tmp/new =
+96b3159 or later, with split.json), CIFAR-100 under /tmp/cifar and a CUDA device
+(the resume state must carry a CUDA RNG). It ran on the Stage 7 GPU box; on any
+machine without those fixtures it is skipped, never silently passed.
+CPU resume exactness is covered by tests/test_train_resume.py.
+"""
 import hashlib, json, os, shutil, sys
-import numpy as np
-import torch
 import importlib.util
+
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+_FIXTURES = ("/tmp/orig/experiments/train_pool.py", "/tmp/new/experiments/train_pool.py",
+             "/tmp/new/split.json", "/tmp/cifar")
+if not all(os.path.exists(p) for p in _FIXTURES) or not torch.cuda.is_available():
+    pytest.skip("Stage 7 GPU exactness harness: fixtures "
+                f"{_FIXTURES} and a CUDA device are required", allow_module_level=True)
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)

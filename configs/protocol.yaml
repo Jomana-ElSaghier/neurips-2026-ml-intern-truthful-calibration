@@ -2,7 +2,7 @@ schema_version: 2
 # Human-readable mirror of the code. No module reads this file; the values
 # below are checked against src/ by tests/test_config_consistency.py.
 paper: arXiv:2510.06388v2
-decisions_approved_on: 2026-12-10
+decisions_approved_on: 2026-12-10   # E1-E10; E11-E12 on 2026-12-12; E13-E16 open
 decisions:
   E1:
     metric: confece
@@ -65,6 +65,33 @@ decisions:
   E10:
     linece: norm_of_per_bin_sum
     status: paper
+  E11:
+    aggregation: pooled
+    sensitivity: [per_trace_mean]
+    status: approved
+    approved_on: 2026-12-12
+    label: team_convention   # not author-confirmed; the paper never states its aggregation
+    provenance: "Stage 9 (docs/STAGE9_BINNING_SENSITIVITY.md, HF results/stage9/family_comparison.csv)"
+    rationale: >-
+      Pooled agreed better with the 24 printed values than per_trace_mean for
+      all six Stage 9 binning-convention families (mean abs delta 0.2032 vs 0.2581).
+    history: "open (U-POOLING) 2026-12-04 to 2026-12-12; stage2_preference pooled"
+  E12:
+    warmup:
+      kind: err_threshold
+      max_err: 0.6
+      split: test            # A-WARMUP-SPLIT; validation-split filter is a sensitivity arm
+      keep_if: "err <= max_err"
+    sensitivity: [none, drop_first_k, "err_threshold:<other>"]
+    status: approved
+    approved_on: 2026-12-12
+    label: team_convention   # mechanism [Paper] Appendix F p22; threshold chosen by this team
+    provenance: "Appendix F p22 (warm-up epochs filtered by classification error, no threshold); Stage 9 warm-up grid (HF results/stage9/warmup_grid.csv, 840-checkpoint sample)"
+    rationale: >-
+      Stage 9 grid: mean abs delta 0.2032 (no filter) -> 0.1011 (err <= 0.6),
+      rank agreement with the printed values 0.760 -> 0.955. 0.5 gave 0.0973 but
+      lower rank agreement (0.935) and keeps 68% vs 79% of checkpoints.
+    history: "open (U-WARMUP) 2026-12-04 to 2026-12-12; default was none before approval"
 uncertainty:
   status: not_implemented
   reason: E13 unresolved
@@ -72,15 +99,14 @@ uncertainty:
   # contains_uncertainty: false; correlations.csv has paper_pm (the paper's
   # printed value) only.
 warmup:
-  default: none          # E12 unresolved; recorded as an assumption in every manifest
-  options: [none, drop_first_k]
-  # An err-threshold filter (the paper's wording) is not implemented: the
-  # paper gives no threshold, and choosing one is a methodology decision.
+  default: "err_threshold:0.6"   # E12 approved 2026-12-12 (team convention)
+  options: [err_threshold, none, drop_first_k]
+  # 'none' and 'drop_first:<n>' are sensitivity arms only.
 pooling:
-  default: null          # E11 unresolved; the CLI requires --aggregation
-  stage2_preference: pooled   # earlier documented preference, not a code default
+  default: pooled        # E11 approved 2026-12-12 (team convention); the CLI still asks for --aggregation explicitly
+  stage2_preference: pooled
   options: [pooled, per_trace_mean]
-  asserted: false
+  asserted: false        # never attributed to the authors
 real_data_contract:      # enforced by protocol.validate_evaluation_config
   n_classes: 100
   n_val: 5000

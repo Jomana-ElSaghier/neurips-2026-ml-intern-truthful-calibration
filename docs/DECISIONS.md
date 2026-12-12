@@ -33,6 +33,11 @@ must be labelled as ours in every table, manifest and caption.
 | E11 | Aggregation | **pooled** Spearman is the primary default; `per_trace_mean` retained as a sensitivity arm | [Assume] | Pooled agreed better with the printed values for all six Stage 9 convention families (mean abs delta 0.2032 vs 0.2581). The paper never says which it used. |
 | E12 | Warm-up filter | drop checkpoints with **test-split classification error `> 0.6`**; `--warmup none` and `--warmup drop_first` survive as sensitivity arms | [Assume] mechanism [Paper], threshold ours | Appendix F p22 says warm-up epochs are filtered by classification error but names no threshold. Stage 9 grid: mean abs delta falls 0.2032 -> 0.0973 and rank agreement with the 24 printed values rises 0.760 -> 0.955 across thresholds 0.5-0.6. |
 
+Both drivers implement E12 as `--warmup err_threshold:0.6` (the default since Stage 10). The
+filter reads each record's own `err` (test split, logit argmax, unaffected by `T`), so the filtered
+quantity and the correlated `err` column cannot disagree; `manifest.json` marks every input
+`kept: true/false`.
+
 Filtering on the **test** split is mildly optimistic; that choice is recorded separately as
 `A-WARMUP-SPLIT` so it can be swapped for a validation-split arm without touching E12.
 

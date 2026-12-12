@@ -58,11 +58,24 @@ def test_protocol_yaml_temperature_settings_match_calibration():
 
 
 def test_protocol_yaml_open_decisions_match_code():
-    assert PROTO["pooling"]["default"] is None
+    # E11/E12 approved 2026-12-12 as team conventions; their history stays in the yaml.
+    d = PROTO["decisions"]
+    assert d["E11"]["status"] == d["E12"]["status"] == "approved"
+    assert str(d["E11"]["approved_on"]) == str(d["E12"]["approved_on"]) == "2026-12-12"
+    assert d["E11"]["aggregation"] == P.ProtocolConfig().aggregation == "pooled"
+    assert d["E11"]["label"] == d["E12"]["label"] == "team_convention"
+    for e_id in ("E11", "E12"):
+        assert d[e_id]["provenance"] and d[e_id]["rationale"] and d[e_id]["history"]
+    w = d["E12"]["warmup"]
+    assert w["kind"] == P.ProtocolConfig().warmup.kind == "err_threshold"
+    assert w["max_err"] == P.ProtocolConfig().warmup.max_err == P.WARMUP_THRESHOLD
+    assert PROTO["pooling"]["default"] == "pooled"
     assert tuple(PROTO["pooling"]["options"]) == E.AGGREGATIONS
-    assert PROTO["warmup"]["default"] == "none"
+    assert PROTO["pooling"]["asserted"] is False
+    assert PROTO["warmup"]["default"] == P.DEFAULT_WARMUP_SPEC
     assert PROTO["uncertainty"]["status"] == "not_implemented"
-    assert set(P.UNRESOLVED_DECISIONS) >= {"E11", "E12", "E13"}
+    assert set(P.UNRESOLVED_DECISIONS) == {"E13", "E14", "E15", "E16"}
+    assert not ({"E13", "E14", "E15", "E16"} & set(d))
 
 
 def test_protocol_yaml_real_data_contract_matches_paper_constants():

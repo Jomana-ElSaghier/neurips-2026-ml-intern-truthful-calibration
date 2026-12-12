@@ -121,11 +121,18 @@ def test_manifest_records_mode_decisions_and_gaps(self_check):
     assert body["synthetic"] is True
     assert body["contains_uncertainty"] is False
     assert body["uncertainty"] is None
-    assert body["decisions"]["E11"] == "unresolved"
+    assert body["decisions"]["E11"] == "approved"
+    assert body["decisions"]["E12"] == "approved"
     assert body["decisions"]["E1"] == "approved"
-    assert "E11" in body["unresolved_decisions"]
+    assert body["decisions"]["E13"] == "unresolved"
+    assert body["unresolved_decisions"] == ["E13", "E14", "E15", "E16"]
     assert body["fit_settings"]["fitted_on"] == "validation logits only"
-    assert any(a["id"] == "U-POOLING" for a in body["assumptions"])
+    ids = {a["id"] for a in body["assumptions"]}
+    assert {"E11", "E12", "A-POOLING-LABEL", "A-WARMUP-SPLIT", "U-UNCERTAINTY"} <= ids
+    assert not {"U-POOLING", "U-WARMUP"} & ids
+    # The CLI default is the approved E12 arm.
+    assert body["protocol_metadata"]["warmup"]["kind"] == "err_threshold"
+    assert body["protocol_metadata"]["warmup"]["max_err"] == 0.6
     assert body["protocol_metadata"]["uncertainty"] is None
 
 
@@ -201,6 +208,37 @@ def test_warmup_policy_reduces_the_pool(self_check, tmp_path):
     assert len(result["records"]) == 6  # 3 traces x epochs >= 2
     assert all(r.epoch >= 2 for r in result["records"])
     assert result["manifest"]["n_checkpoints_kept"] == 6
+
+
+def test_err_threshold_warmup_filters_on_the_record_err(self_check, tmp_path):
+    logits = self_check / "synthetic-logits"
+    full = rt.run(
+        logits, tmp_path / "all", aggregation="pooled", warmup=rt.protocol.warmup_none(),
+        expect_classes=10, expect_val=2000, expect_test=2000, synthetic=True, quiet=True,
+    )
+    errs = sorted(r.err for r in full["records"])
+    cut = errs[len(errs) // 2]
+    res = rt.run(
+        logits, tmp_path / "cut", aggregation="pooled",
+        warmup=rt.protocol.warmup_err_threshold(cut),
+        expect_classes=10, expect_val=2000, expect_test=2000, synthetic=True, quiet=True,
+    )
+    kept = {r.name for r in res["records"]}
+    expected = {r.name for r in full["records"] if r.err <= cut}
+    assert kept == expected and 0 < len(kept) < len(full["records"])
+    flags = {i["name"]: i["kept"] for i in res["manifest"]["inputs"]}
+    assert {n for n, k in flags.items() if k} == expected
+    assert res["manifest"]["n_checkpoints_kept"] == len(expected)
+
+
+def test_cli_warmup_spec_parses_every_arm():
+    assert rt._warmup_from_spec("err_threshold:0.6").max_err == 0.6
+    assert rt._warmup_from_spec("err_threshold").max_err == 0.6
+    assert rt._warmup_from_spec("none").kind == "none"
+    assert rt._warmup_from_spec("drop_first:5").drop_first == 5
+    for bad in ("err_threshold:1.5", "err_threshold:x", "drop_first:-1", "median"):
+        with pytest.raises(rt.protocol.UnresolvedDecision):
+            rt._warmup_from_spec(bad)
 
 
 def test_per_trace_aggregation_is_available_and_labelled(self_check, tmp_path):

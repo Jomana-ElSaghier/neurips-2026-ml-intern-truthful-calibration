@@ -53,7 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--logits-dir", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--aggregation", choices=("pooled", "per_trace_mean"), required=True)
-    p.add_argument("--warmup", default="none")
+    p.add_argument("--warmup", default=protocol.DEFAULT_WARMUP_SPEC,
+                   help="E12 default 'err_threshold:0.6'; sensitivity arms 'none', "
+                        "'drop_first:<n>', 'err_threshold:<x>'")
     p.add_argument("--tie-policy", default="seeded_uniform",
                    choices=("seeded_uniform", "stable_index"))
     p.add_argument("--seed", type=int, default=0)
@@ -69,11 +71,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _warmup_from_spec(spec: str):
-    if spec == "none":
-        return protocol.warmup_none()
-    if spec.startswith("drop_first:"):
-        return protocol.warmup_drop_first(int(spec.split(":", 1)[1]))
-    raise protocol.UnresolvedDecision(f"bad warm-up spec {spec!r}")
+    return protocol.warmup_from_spec(spec)
 
 
 def main(argv=None) -> int:
@@ -114,19 +112,21 @@ def main(argv=None) -> int:
                 expect_val=a.expect_val, expect_test=a.expect_test,
             )
             keep = warmup.keep(cp.epoch if cp.epoch is not None else 0, protocol.PAPER["epochs"])
-            inputs.append({**cp.describe(), "file": path.name, "kept": bool(keep)})
             if keep:
                 fit = calibration.fit_temperature(cp.val_logits, cp.val_labels)
                 probs = calibration.apply_temperature(cp.test_logits, fit.temperature)
-                records.append(
-                    evaluation.evaluate_checkpoint(
-                        probs, cp.test_labels, specs=protocol.METRIC_SPECS,
-                        tie_policy=a.tie_policy, seed=a.seed, name=cp.name,
-                        trace=cp.trace, epoch=cp.epoch, temperature=fit.temperature,
-                        argmax_logits=cp.test_logits if fit.temperature is None else None,
-                    )
+                rec = evaluation.evaluate_checkpoint(
+                    probs, cp.test_labels, specs=protocol.METRIC_SPECS,
+                    tie_policy=a.tie_policy, seed=a.seed, name=cp.name,
+                    trace=cp.trace, epoch=cp.epoch, temperature=fit.temperature,
+                    argmax_logits=cp.test_logits if fit.temperature is None else None,
                 )
-                fits.append({"name": cp.name, **fit.describe()})
+                # E12: filter on the record's own err, exactly as reproduce_table1.py.
+                keep = warmup.keep_record(rec.err)
+                if keep:
+                    records.append(rec)
+                    fits.append({"name": cp.name, **fit.describe()})
+            inputs.append({**cp.describe(), "file": path.name, "kept": bool(keep)})
             del cp  # the whole point: one checkpoint resident, not 4,000
 
         if not records:

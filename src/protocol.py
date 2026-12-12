@@ -1,7 +1,8 @@
 """Paper constants, the Table 1 metric grid, and the gate on open decisions.
 
 This module is deliberately opinionated: the paper leaves E11-E16 unresolved
-(Stage 2, section E) and this project does not fill them in silently. Anything
+(Stage 2, section E) and this project does not fill them in silently. E11 and
+E12 now carry approved team conventions (below); E13-E16 remain open. Anything
 that depends on an unresolved decision raises `UnresolvedDecision` unless the
 caller supplies a value explicitly and the value is recorded in the manifest.
 
@@ -40,6 +41,8 @@ __all__ = [
     "warmup_drop_first",
     "warmup_err_threshold",
     "WARMUP_THRESHOLD",
+    "DEFAULT_WARMUP_SPEC",
+    "warmup_from_spec",
     "assert_bin_kind",
     "verify_metric_grid",
     "validate_evaluation_config",
@@ -288,6 +291,37 @@ def warmup_err_threshold(max_err: float = WARMUP_THRESHOLD) -> WarmupPolicy:
             "E12 approved 2026-12-12: drop checkpoints with test classification error "
             f"above {value:g}; the threshold is a team convention, not the authors'"
         ),
+    )
+
+
+#: CLI spelling of the approved E12 default.
+DEFAULT_WARMUP_SPEC = f"err_threshold:{WARMUP_THRESHOLD:g}"
+
+
+def warmup_from_spec(spec: str) -> WarmupPolicy:
+    """Parse a CLI warm-up spec shared by both Table 1 drivers.
+
+    'err_threshold[:<max_err>]' is the approved E12 arm (default 0.6);
+    'none' and 'drop_first:<n>' are sensitivity arms.
+    """
+    spec = str(spec).strip()
+    if spec == "none":
+        return warmup_none()
+    if spec == "err_threshold":
+        return warmup_err_threshold()
+    for prefix, build, cast in (
+        ("drop_first:", warmup_drop_first, int),
+        ("err_threshold:", warmup_err_threshold, float),
+    ):
+        if spec.startswith(prefix):
+            raw = spec[len(prefix):]
+            try:
+                return build(cast(raw))
+            except ValueError as exc:
+                raise UnresolvedDecision(f"bad warm-up spec {spec!r}: {exc}") from exc
+    raise UnresolvedDecision(
+        f"bad warm-up spec {spec!r}; expected 'err_threshold[:<max_err>]' (E12 default), "
+        "'none' or 'drop_first:<n>'"
     )
 
 
@@ -629,6 +663,15 @@ ASSUMPTIONS: tuple[dict, ...] = (
 )
 
 
+#: Open-question registry id for each decision the gate can leave unresolved.
+_OPEN_QUESTION_IDS: dict[str, str] = {
+    "E13": "U-UNCERTAINTY",
+    "E14": "U-VALIDATION-GATES",
+    "E15": "U-SECONDARY",
+    "E16": "U-THRESHOLDS",
+}
+
+
 def assumption_records() -> list[dict]:
     return [dict(a) for a in ASSUMPTIONS]
 
@@ -638,8 +681,17 @@ def verify_assumptions() -> None:
     if len(ids) != len(set(ids)):
         raise ProtocolDrift("assumption ids must be unique")
     open_ids = {a["id"] for a in ASSUMPTIONS if a["status"] == "unresolved"}
-    if "U-UNCERTAINTY" not in open_ids:
-        raise ProtocolDrift("E13 is missing from the open-question registry")
+    # Every decision the gate still treats as open must have its open question
+    # in the registry, so the two cannot disagree about what is unresolved.
+    missing = sorted(
+        (e_id for e_id in UNRESOLVED_DECISIONS if _OPEN_QUESTION_IDS.get(e_id) not in open_ids),
+        key=lambda e: int(e[1:]),
+    )
+    if missing:
+        raise ProtocolDrift(
+            "unresolved E13-E16 decision(s) missing from the open-question registry: "
+            + ", ".join(f"{e} ({_OPEN_QUESTION_IDS.get(e, '?')})" for e in missing)
+        )
     approved_ids = {a["id"] for a in ASSUMPTIONS if a["status"] == "approved"}
     if not {"E11", "E12"} <= approved_ids:
         raise ProtocolDrift("an approved E11/E12 entry is missing from the registry")

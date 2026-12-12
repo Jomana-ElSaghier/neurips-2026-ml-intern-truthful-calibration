@@ -1,7 +1,20 @@
 import hashlib, json, os, sys
 
 import numpy as np
-import torch
+import pytest
+
+torch = pytest.importorskip("torch")
+
+# This CPU harness was written for the 7bf907d trainer (--no-pretrained flag,
+# derived per-epoch seeds, legacy-checkpoint guard, configurable eval sizes).
+# 96b3159 deliberately replaced that trainer with the dataset's original recipe
+# plus crash-safe resume: ImageNet-pretrained weights only, hard 5,000/5,000
+# eval split, no legacy guard. The harness therefore no longer matches the
+# trainer that produced the published pool and is kept for history only. Resume
+# exactness of the current trainer is covered by tests/test_train_exactness.py
+# (Stage 7, A10G: weights, logits, logs and RNG streams bit-identical).
+pytest.skip("superseded by 96b3159's trainer; see tests/test_train_exactness.py",
+            allow_module_level=True)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "experiments"))

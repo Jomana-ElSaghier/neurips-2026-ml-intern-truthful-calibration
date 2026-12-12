@@ -183,9 +183,12 @@ def test_b1_non_degenerate_path_is_unchanged(baseline):
 # --- B2: every pipeline error is a clean exit code, never a traceback ---------------
 
 
-def _main(logits, out, aggregation="pooled"):
+def _main(logits, out, aggregation="pooled", warmup="none"):
+    # warm-up is pinned to the `none` arm: these fixtures are random-logit
+    # traces (err ~ 0.9) and the regressions below are about error mapping,
+    # not about the E12 filter, which would otherwise empty the pool.
     return rt.main(["--logits-dir", str(logits), "--out", str(out),
-                    "--aggregation", aggregation, "--quiet"])
+                    "--aggregation", aggregation, "--warmup", warmup, "--quiet"])
 
 
 def test_b2_constant_err_trace_exits_4_not_traceback(tmp_path, capsys):
@@ -358,13 +361,18 @@ def test_b5_digest_is_a_literal_in_the_source():
         ('"LinECE is the norm of the per-bin sum"', '"LinECE is the sum of per-sample norms"'),
         ('"E8": ("approved", "empty bins contribute 0")',
          '"E8": ("approved", "empty bins are dropped")'),
+        # E11/E12 joined the pinned set on 2026-12-12; editing them must also drift.
+        ('"pooled Spearman is the primary aggregation; per-trace mean kept as sensitivity "',
+         '"per-trace mean Spearman is the primary aggregation; pooled kept as sensitivity "'),
+        ('"warm-up: drop checkpoints with test classification error above 0.6 "',
+         '"warm-up: drop checkpoints with test classification error above 0.5 "'),
     ],
 )
 def test_b5_source_edit_of_an_approved_decision_is_detected(old, new):
     source = (ROOT / "src" / "protocol.py").read_text()
     assert old in source
     edited = _load_protocol_from_source(source.replace(old, new, 1), "protocol_edited")
-    with pytest.raises(edited.ProtocolDrift, match="E1-E10 changed"):
+    with pytest.raises(edited.ProtocolDrift, match="E1-E12 changed"):
         edited.verify_decisions()
 
 

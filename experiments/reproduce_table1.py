@@ -52,7 +52,8 @@ EXIT_EVALUATION = 4  # a metric, fit, correlation or report could not be compute
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description="Evaluate Table 1 (within-model) from existing checkpoints.",
-        epilog="E13 is unresolved: no confidence interval is produced.",
+        epilog="E11/E12 approved 2026-12-12 (pooled; err <= 0.6 warm-up, team conventions). "
+               "E13 is unresolved: no confidence interval is produced.",
     )
     p.add_argument("--logits-dir", type=Path, default=None,
                    help="directory of '<trace>__epoch<N>.npz' checkpoints")
@@ -60,8 +61,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="output directory for metrics.csv, correlations.csv, manifest.json")
     p.add_argument("--aggregation", choices=("pooled", "per_trace_mean"), required=True,
                    help="E11: the paper does not state which it used; choose one")
-    p.add_argument("--warmup", default="none",
-                   help="'none' (assumption, recorded) or 'drop_first:<n>'")
+    p.add_argument("--warmup", default=protocol.DEFAULT_WARMUP_SPEC,
+                   help="E12 (approved 2026-12-12): 'err_threshold:0.6' keeps checkpoints "
+                        "with test error <= 0.6 (default; threshold is a team convention). "
+                        "Sensitivity arms: 'none', 'drop_first:<n>', 'err_threshold:<x>'")
     p.add_argument("--tie-policy", default="seeded_uniform",
                    choices=("seeded_uniform", "stable_index"),
                    help="E4: tie order for quantile bins")
@@ -76,17 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _warmup_from_spec(spec: str):
-    if spec == "none":
-        return protocol.warmup_none()
-    if spec.startswith("drop_first:"):
-        raw = spec.split(":", 1)[1]
-        try:
-            return protocol.warmup_drop_first(int(raw))
-        except ValueError as exc:
-            raise protocol.UnresolvedDecision(f"bad warm-up spec {spec!r}: {exc}") from exc
-    raise protocol.UnresolvedDecision(
-        f"bad warm-up spec {spec!r}; expected 'none' or 'drop_first:<n>'"
-    )
+    return protocol.warmup_from_spec(spec)
 
 
 def _synthetic_checkpoints(directory: Path, n_traces: int = 3, epochs: int = 4, k: int = 10,
@@ -112,11 +105,14 @@ def _synthetic_checkpoints(directory: Path, n_traces: int = 3, epochs: int = 4, 
             # Fixture-only invariant 2: argmax/error must vary within every
             # trace, otherwise per-trace rank correlation is undefined.
             # Temperature scaling cannot alter argmax, so the variation has
-            # to be in the synthetic test logits themselves. A fixed 64-item
+            # to be in the synthetic test logits themselves. A fixed 1024-item
             # block is made correct, then 1..4 of its items are made wrong at
             # epochs 0..3; err therefore differs by 1/2000 in every trace.
+            # Fixture-only invariant 3: the block keeps err near 0.44, inside
+            # the approved E12 default (err <= 0.6), so the default self-check
+            # exercises the error filter instead of dropping every checkpoint.
             test_z = test_base.copy()
-            block = min(64, n_test)
+            block = min(1024, n_test)
             test_z[:block, :] = -10.0
             test_z[np.arange(block), test_y[:block]] = 10.0
             forced = min(e + 1, block)
@@ -149,23 +145,9 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
         logits_dir, expect_classes=expect_classes, expect_val=expect_val, expect_test=expect_test
     )
 
-    # Identity of every checkpoint found, kept or not (B6): the file SHA-256 and
-    # a content fingerprint of its logits and labels.
-    kept_names = {
-        cp.name
-        for cp in checkpoints
-        if warmup.keep(cp.epoch if cp.epoch is not None else 0, protocol.PAPER["epochs"])
-    }
-    inputs = [
-        {**cp.describe(), "file": f"{cp.name}.npz", "kept": cp.name in kept_names}
-        for cp in checkpoints
-    ]
-    inputs_digest = hashlib.sha256(
-        "\n".join(f"{i['file']} {i['source_sha256']}" for i in inputs).encode()
-    ).hexdigest()
-
     records = []
     fits = []
+    kept_names = set()
     for cp in checkpoints:
         if not warmup.keep(cp.epoch if cp.epoch is not None else 0, protocol.PAPER["epochs"]):
             continue
@@ -186,8 +168,24 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
             # its own; the classifier's prediction is the logit argmax (B1).
             argmax_logits=cp.test_logits if fit.temperature is None else None,
         )
+        # E12: the error filter reads the record's own `err` (the Table 1 err
+        # column, test split, T-invariant argmax), so the filter and the
+        # correlated quantity can never disagree.
+        if not warmup.keep_record(rec.err):
+            continue
         records.append(rec)
         fits.append({"name": cp.name, **fit.describe()})
+        kept_names.add(cp.name)
+
+    # Identity of every checkpoint found, kept or not (B6): the file SHA-256 and
+    # a content fingerprint of its logits and labels.
+    inputs = [
+        {**cp.describe(), "file": f"{cp.name}.npz", "kept": cp.name in kept_names}
+        for cp in checkpoints
+    ]
+    inputs_digest = hashlib.sha256(
+        "\n".join(f"{i['file']} {i['source_sha256']}" for i in inputs).encode()
+    ).hexdigest()
 
     if not records:
         raise protocol.UnresolvedDecision(
@@ -262,7 +260,8 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
     body = json.loads((out_dir / "manifest.json").read_text())
     if not quiet:
         print(f"checkpoints evaluated: {len(records)} (of {len(checkpoints)} found)")
-        print(f"aggregation: {aggregation}")
+        print(f"aggregation: {aggregation}  warmup: {warmup.describe()['kind']}"
+              f" (max_err={warmup.max_err})")
         print("caveat: this run reports point estimates only; the paper's +/- is not reproduced")
         if synthetic:
             print("WARNING: synthetic self-check. These numbers are not a reproduction of Table 1.")
