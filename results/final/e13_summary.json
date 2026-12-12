@@ -161,8 +161,8 @@
   },
   "median_ratio_candidate_over_paper_pm": {
     "pm_fisher_ours": 0.9184442770147648,
-    "pm_checkpoint_bootstrap": 0.9296173314450467,
-    "pm_trace_cluster_bootstrap": 4.782576723376675,
+    "pm_checkpoint_bootstrap": 0.9345690332580481,
+    "pm_trace_cluster_bootstrap": 4.855439510097239,
     "pm_per_trace_sd": 15.050805202308542,
     "pm_per_trace_se": 2.5811917974514262,
     "pm_fisher_at_paper_rho": 1.0487149815967431

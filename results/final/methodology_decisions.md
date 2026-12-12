@@ -1,205 +1,133 @@
-# Methodology decisions — final protocol and E13–E16 dossiers
+# Methodology decisions — final (E1–E16 approved)
 
 Paper: arXiv:2510.06388v2, *Truthful Calibration Errors for Multi-Class Prediction*, Table 1
-(`tab:trend-spearman`, `appendix.tex` l.886–928, PDF p22), within-model column.
+(`tab:trend-spearman`, `appendix.tex` l.886–928, PDF p22), within-model column; Appendix F
+"Experimental Details and Reproducibility" (PDF p21–22).
 Repository: `Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration`, branch
-`recovery/crash-safe-trainer`. Prepared 2026-12-12 (Stage 10).
+`recovery/crash-safe-trainer`. Final version: 2026-12-12. The previous version of this file (E13–E16
+still open) is kept in `archive/2026-12-12_fe1dfbb/methodology_decisions.md`.
 
-Status labels: **[Paper]** stated in v2 at the cited page · **[Inf]** inference, not written in the
-paper · **[Team]** convention chosen and approved by this team · **[Proposed]** recommended here,
-*not approved*.
+**Approval.** E1–E10 were approved 2026-12-10 and E11–E12 on 2026-12-12 by the owner. E13–E16 were
+approved 2026-12-12 by the auditor, under the owner's explicit written authorisation to finalise all of
+E1–E16. Approval adopts a convention; it does not make anything author-specified.
 
-## 1. Final approved protocol (E1–E12)
+Labels: **[Paper]** stated in v2 at the cited page · **[Inf]** inference from the paper · **[Team]**
+convention chosen by this project · **[Post hoc]** fixed after the data were seen.
 
-Pinned by `DECISIONS_SHA256 = e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4`
-(`src/protocol.py`); `verify_decisions()` fails the build on any source edit of E1–E12
-(`tests/test_stage6_regressions.py::test_b5_source_edit_of_an_approved_decision_is_detected`,
-now also covering edits to E11 and E12).
+Pinned by `DECISIONS_SHA256 = e16c4607b9697982bab4cddc93183c9d38678c8fb9167a31ccfff8e07c6843c8`
+(`src/protocol.py`; mirrored in `configs/protocol.yaml: decisions_digest`). The E1–E12 subset still
+hashes to the previously published `e456be51…` (`E1_E12_SHA256`, tested), so no earlier decision changed.
+A source edit to any E1–E16 text fails `verify_decisions()` and the build
+(`tests/test_stage6_regressions.py`, `tests/test_protocol.py`).
 
-| ID | Decision | Status | Approved |
+## 1. Registry
+
+| ID | Decision (approved value) | Basis | Impact on the reproduction |
 |---|---|---|---|
-| E1–E10 | Metric definitions, binning, ties, argmax, precision, empty bins, temperature fit, LinECE (full text: `docs/DECISIONS.md`) | [Paper]/[Inf]/[Assume] per row | 2026-12-10 |
-| E11 | Aggregation: **pooled** Spearman over all kept checkpoints; `per_trace_mean` is a sensitivity arm | [Team] — the paper never states its aggregation | 2026-12-12 |
-| E12 | Warm-up: keep a checkpoint iff its **test-split classification error ≤ 0.60**; `none`, `drop_first:<n>` and other thresholds are sensitivity arms | mechanism [Paper] (p22: "all available epochs except warm-up epochs (filtered by classification error)"); threshold 0.60 [Team] | 2026-12-12 |
+| E1 | ConfECE = (1/n) Σ_B \|Σ_{i∈B}(c_i − z_i)\|, **fixed** bins | [Inf] Fig. 1 caption p3, p6, Fig. 3a magnitudes | defines rows 1–6 |
+| E2 | ConfCE = (1/n²) Σ_B (Σ_{i∈B}(c_i − z_i))², **quantile** bins | [Inf] Def. 3.2 p6 first term | rows 7–12; with C3 also 13–18 |
+| E3 | fixed bins right-closed ((j−1)/m, j/m], 0 ∈ I₁, float64 edges | [Team] over a [Paper] option (p5) | Stage 9: boundary conventions inert (identical ρ) |
+| E4 | quantile ties in seeded uniform order (seed 0); `stable_index` as sensitivity | [Team]; tie order unknown | quantile rows |
+| E5 | rank rule bin = ⌈i·m/n⌉ − 1 | [Paper] p5 | quantile rows |
+| E6 | argmax lowest index; one float64 array gives r, c, z, err; logit argmax for a degenerate fit | [Team]; rule needed (p4) | err column; 1 degenerate fit (`frac_025` epoch 2) |
+| E7 | float64 metrics; AMP off at evaluation | [Team] | numeric stability |
+| E8 | empty bins contribute 0 | [Proof] | ConfECE(fix,2000): ≥ 19 guaranteed empty bins |
+| E9 | temperature: convex 1-D solve in β = 1/T, L-BFGS-B, \|f′\| ≤ 1e-8, Brent cross-check, β ∈ [0, 1e4], start β = 1, maxiter 500 | objective/method [Paper] p22; settings [Team] | see §3: 31/4,000 fits stop at \|f′\| ≤ 2.9e-8, which changes no ρ |
+| E10 | LinECE = norm of the per-bin sum | [Paper] Def. 2.1 p5 | LinCEcw rows |
+| E11 | **pooled** Spearman over all kept checkpoints (primary); `per_trace_mean` sensitivity | [Team]; the paper never states its aggregation | primary vs per-trace: mean \|Δ\| 0.205 vs 0.233 |
+| E12 | warm-up: keep a checkpoint iff **test error ≤ 0.60**; `none`, `drop_first:<n>`, other thresholds as sensitivity | mechanism [Paper] p22; **0.60 is [Team]**, not the authors' | 3,210/4,000 kept; six low-data traces drop out entirely |
+| E13 | ± = 1.96 × SD of a **trace-cluster bootstrap** of the pooled Spearman (B = 2000, seed 20261212, one generator per row); checkpoint-iid bootstrap as the paper-comparable sensitivity | [Team]; the paper's procedure is not recoverable | `ours_pm_trace_cluster_bootstrap` in `table1_comparison.csv` |
+| E14 | validation gates (§4) | [Team]; the temperature gate is [Post hoc] | all gates pass (`e14_gates.json`) |
+| E15 | secondary analyses: C3 identity, partial Spearman given err; exploratory, outside the verdict | [Team] (Stage 2 proposals) | `e15_partial_spearman.csv` |
+| E16 | row PASS iff \|Δ\| ≤ √(pm_paper² + pm_E13²); table **reproduced iff ≥ 20/24**; strict and rounding-aware counts reported alongside | [Team], [Post hoc] | 2/24 → NOT REPRODUCED (same under every rule tried) |
 
-Operational form (`configs/protocol.yaml`, `ProtocolConfig()` defaults):
+Full E1–E10 wording and history: `docs/DECISIONS.md`.
 
-```yaml
-aggregation: pooled
-warmup:
-  kind: err_threshold
-  max_err: 0.6
-uncertainty: null      # E13 open
-```
+## 2. E11 and E12 (re-verified)
 
-Both drivers default to `--warmup err_threshold:0.6` since commit `fb0df6b`. Before that commit
-E12 was approved in `src/protocol.py` but **not wired into either driver** (CLI default was
-`none`, and no error filter existed in the evaluation path); this was found and fixed in Stage 10.
+**E11 — pooled.** Appendix F (p22) gives the trace counts (40 within-model) and the column is headed
+"Within-Model Spearman"; neither says whether ρ is computed over the pooled checkpoints or averaged over
+traces. Evidence on the pinned pipeline (`arms_summary.csv`): under the E12 filter, pooled agrees better
+with the printed values than per-trace mean (mean |Δ| 0.2052 vs 0.2326; rank agreement 0.887 vs 0.834).
+The E13 analysis (§3) also indicates that the printed ± were computed at the level of individual
+checkpoints (N ≈ 3.3k–3.7k), which fits a pooled computation. *Alternatives:* per-trace mean
+(kept as sensitivity). Not author-confirmed.
 
-### 1.1 Correction to the evidence cited for E11/E12 (no decision changed)
+**E12 — err ≤ 0.60.** The paper states only: "use all available epochs except warm-up epochs (filtered
+by classification error)" (p22). **0.60 is a project-selected threshold.** On all 4,000 checkpoints,
+rank agreement with the 24 printed values is 0.675 with no filter and 0.887–0.902 for any threshold
+≤ 0.65; mean |Δ| is flat (0.17–0.22) below 0.65 (`arms_summary.csv`, `figures/fig2_warmup_threshold.png`).
+The threshold is therefore not identifiable from Table 1, and 0.60 lies on that plateau.
+*Consequences recorded:* six low-data traces (`frac_025`–`frac_150`) never reach err ≤ 0.6 and contribute
+nothing, which goes beyond filtering "warm-up epochs". If the printed ± are Fisher-like, they imply
+N ≈ 3,530, i.e. err ≤ ~0.71 on our pool (§3). The verdict is NOT REPRODUCED for every threshold.
+*Alternatives:* no filter; drop first k epochs; 0.50/0.70; a per-trace relative rule (not used, because
+it would be new methodology).
 
-The E11/E12 approvals cited Stage 9 numbers (no filter → err ≤ 0.6: mean |Δ| 0.2032 → 0.1011,
-rank agreement 0.760 → 0.955; pooled 0.2032 vs per-trace 0.2581). Stage 10 found that the Stage 9
-per-checkpoint values (`results/stage9/variants_per_checkpoint.csv`) were **not produced by the
-pinned `src/` pipeline**:
+*Correction carried forward:* the Stage 9 numbers originally cited for E11/E12 (0.2032 → 0.1011) came
+from per-checkpoint values computed outside the pinned pipeline (temperatures ~2 % higher). Pinned
+values give 0.2471 → 0.2052 (`stage9_reconciliation.json`).
 
-- same 840 checkpoints and identical `err`, but Stage 9 temperatures are systematically higher
-  than the pinned E9 fit (ratio median 1.022, 10–90 % range 1.010–1.034, min 0.19);
-- the resulting ConfECE/ConfCE values at m = 5 and 20 differ from the pinned values by a median
-  15–48 % (relative), at m = 2000 by 1.7–2.5 %; the truthful metrics by 0.5–23 % (largest for
-  ConfCEcorr at m = 5), LinCEcw by ≈ 1 %. The C3 identity holds in both files, so the difference is in
-  the temperature fit, not the estimator algebra (`stage9_metric_value_diffs.csv`);
-- the Stage 9 script is in neither the repository nor the dataset, so the cause cannot be audited.
+## 3. E13 — uncertainty
 
-Recomputed with pinned values (`stage9_reconciliation.json`; Stage 9's own numbers are reproduced
-exactly from its file, so the comparison is like-for-like):
+**Author statement (only one):** Table 1 caption, p22: *"The reported ± values denote 1.96 standard
+deviations for confidence estimation."* arXiv v1 has no Table 1. The table-generating script named in
+the TeX source (`scripts/generate_trend_spearman_table.py`) is not public. The OpenReview supplement was
+not retrievable (OpenReview blocks automated access).
 
-| subset | Stage 9 values: mean |Δ| / rank agr. | pinned values: mean |Δ| / rank agr. |
+**Evidence** (`e13_*.csv`, `e13_summary.json`):
+- No single-N closed form (Fisher-delta, Fieller 1.06, Bonett–Wright, t-style, (1−ρ²)/√N) fits all 24
+  within-model ± once rounding is allowed for. The cross-model column fits Fisher-delta with N ∈ [3685, 3777].
+- On our approved pool (N = 3,210), the checkpoint-iid bootstrap reproduces the printed ± to a median of
+  0.93× (row range 0.64–1.08). The trace-cluster bootstrap is ~4.9× wider, the per-trace SE 2.6× and
+  the per-trace SD 15×.
+- Inference: the authors' SD treats pooled checkpoints as independent. Their exact procedure
+  (bootstrap or analytic, B, seed, per-row N) cannot be identified.
+
+**Approved:** primary ± = 1.96 × SD of a **trace-cluster bootstrap** (`src/uncertainty.py`). Traces are
+the independent units of a re-training; checkpoints within a trace are strongly dependent, so an iid SD
+understates run-to-run variability (~4.9× here). Sensitivity: checkpoint-iid bootstrap
+(`ours_pm_checkpoint_bootstrap`), reported only to show comparability with the printed values.
+*Alternatives rejected as primary:* checkpoint-iid (ignores dependence), Fisher analytic (same problem,
+and does not fit the printed values), per-trace SE (it measures a different estimand, the per-trace
+mean), no interval. The evaluation drivers write point estimates; intervals are computed from their
+`metrics.csv` by `experiments/final_analysis.py`. Every driver manifest states this.
+
+## 4. E14 — validation gates (all pass; `e14_gates.json`, `audit/`)
+
+| gate | threshold | result |
 |---|---|---|
-| 840 ckpts, no filter | 0.2032 / 0.760 | 0.2617 / 0.651 |
-| 840 ckpts, err ≤ 0.6 | 0.1011 / 0.955 | 0.2090 / 0.900 |
-| **4,000 ckpts, no filter** | — | **0.2471 / 0.675** |
-| **4,000 ckpts, err ≤ 0.6 (approved)** | — | **0.2052 / 0.887** |
+| real-data contract | 100 classes, 5,000/5,000 val/test | enforced by `validate_evaluation_config` |
+| decision digest | `verify_decisions()` | pass |
+| inputs | 4,000 unique files, sha256 = `logits_manifest_v3.json` | pass; combined digest = Stage 8 `4194a705…` |
+| C3 identity | ConfCEcorr − ConfCE = err/n, relative error ≤ 1e-9 | 4.3e-16 |
+| C7 bounds | 0 violations | 0 (largest value 25 % of its bound) |
+| temperature fits | strict-E9 non-convergences counted; each re-scored at its Brent root; pass iff no ρ changes | 31/4,000 with \|f′\| ≤ 2.9e-8; β off by ≤ 1.2e-8 relative; metrics ≤ 6.7e-7; **max \|Δρ\| = 0.0** |
+| driver equivalence | CLI ≡ streaming, max difference 0.0 | 200 checkpoints × 2 warm-up arms: byte-identical `metrics.csv`, Δρ = 0.0 |
 
-Consequences: warm-up filtering still improves agreement on the pinned pipeline (rank agreement
-0.675 → 0.887; mean |Δ| −17 %), and pooled still beats per-trace under the approved filter (0.2052
-vs 0.2326; rank 0.887 vs 0.834), so the *direction* of both rationales survives. The *size* of the
-E12 effect was overstated by roughly 2×, and without the filter per-trace is marginally closer
-than pooled in mean |Δ| (0.2422 vs 0.2471). E11/E12 remain approved as recorded; this note only
-corrects the evidence. Whether to revisit them is the user's call (§6).
+The temperature gate is **[Post hoc]**: it was set after the audit found that L-BFGS-B stops slightly
+short of 1e-8 for 31 fits (29 in Stage 8). The code always flagged them (`converged: false`), but no gate
+acted on the flag. E9 is unchanged. Gates that need logits beyond those above (the C5 identity,
+loss-scale checks, a test-example bootstrap) were not adopted.
 
-## 2. E13 — uncertainty (± values)
+## 5. E15 — secondary analyses (exploratory)
 
-**Question.** How were the ± values in Table 1 computed, and what uncertainty should this project
-report?
+(i) The C3 identity holds exactly (E14). (ii) Partial Spearman given err (`e15_partial_spearman.csv`):
+the truthful metrics' cross-bin agreement is mostly their shared dependence on err (ConfCEcorr
+2k-vs-20: 0.795 → 0.173; LinCEcw 2k-vs-20: 0.668 → 0.147); the non-truthful partials barely move.
+These results inform interpretation only and are not part of the verdict.
 
-**Author-stated evidence.** Table 1 caption (PDF p22; `appendix.tex` l.926): *"The reported ±
-values denote 1.96 standard deviations for confidence estimation."* Nothing else in v2 (main text,
-Appendix F p21–22) states the statistic, the resampling unit, the replicate count or N. arXiv v1
-(source sha256 `0a228443…`) has no Table 1 and no ± at all. The TeX comment
-`% Generated by scripts/generate_trend_spearman_table.py` names a script that is not public; the
-OpenReview supplementary ZIP was never retrieved (OpenReview blocks automated access; Stage 4).
+## 6. E16 — success rule ([Post hoc])
 
-**Tests (all on printed numbers or our 4,000 checkpoints; `e13_*.csv`, `e13_summary.json`).**
+Row PASS iff |ours − paper| ≤ √(pm_paper² + pm_E13²); the table counts as **reproduced** iff ≥ 20/24 rows
+pass; a qualitative check (truthful families have higher mean cross-bin ρ than non-truthful ones) is
+reported separately. Result (`e16_verdict.json`): 2/24 rows pass → **NOT REPRODUCED**; strict printed ±
+0/24, rounding-aware 1/24, |Δ| ≤ 0.05 3/24; qualitative pattern **holds**. The rule was fixed after the
+results were known. That does not bias the verdict: no candidate rule gives more than 3/24.
 
-1. *Closed forms with a single N* (ρ and ± both rounded to 3 dp). Within-model column: **no N**
-   fits Fisher-delta 1.96(1−ρ²)/√(N−3), Fieller 1.06, Bonett–Wright, t-style or (1−ρ²)/√N.
-   Row-wise Fisher-feasible N intervals do not intersect, e.g. ConfCEcorr 20-vs-5 needs
-   N ∈ [3155, 3501] and ConfCE 2k-vs-5 needs N ∈ [3544, 3773]. Cross-model column: a single N
-   fits Fisher-delta (3685–3777) and Fieller (3905–4003). → The within-model ± are not a single
-   analytic formula with one N. **[Proof about printed numbers]**
-2. *Shape.* Across rows the printed ± scale like (1−ρ²): the Fisher point estimate of N per row lies
-   in 3322–3656 (median 3530; 15 rows with ± ≥ 0.010). That (1−ρ²) dependence holds for both
-   analytic SEs and the bootstrap SD of a Spearman coefficient, so it does not separate them.
-3. *Magnitude on our data (approved pool, N = 3,210), median ratio candidate/paper ±:*
-   checkpoint-iid bootstrap **0.93** (row range 0.65–1.13); Fisher-delta at our ρ **0.92**;
-   trace-cluster bootstrap **4.8**; per-trace SE across traces **2.6**; per-trace SD **15**.
-   On our data the iid-bootstrap / Fisher ratio varies by ±10 % across rows (0.91–1.14), the same
-   size as the row-to-row scatter that breaks the single-N fit in the paper's column.
-4. *Implied pool size.* If the ± are Fisher-like with N = number of pooled checkpoints, N ≈ 3,530
-   (Fieller ≈ 3,740) out of 4,000. On our error distribution that corresponds to keeping
-   err ≤ ~0.71 (Fieller ~0.80), not 0.60 (3,210). Our training run is not the authors', so this is
-   weak evidence about their threshold.
+## 7. Consistency
 
-**Conclusion.**
-- Confirmed by the authors: ± = 1.96 × a standard deviation.
-- Inference, consistent with every test above: the SD treats the **pooled checkpoints as
-  independent observations** (an iid bootstrap over checkpoints, or an analytic SE with row-specific
-  N), with N ≈ 3.3k–3.7k. Trace-level resampling and per-trace aggregation give ± 2.6–15× too large,
-  so they are ruled out at the magnitude level. That no single N fits the within-model column is
-  easier to explain with a Monte-Carlo bootstrap than with a closed form, but this is not decisive.
-- Not identifiable: the exact procedure (bootstrap vs analytic), replicate count, seed and per-row N.
-  The ± cannot be reproduced exactly from public material.
-- Caveat: checkpoints from one trace are strongly autocorrelated; a checkpoint-iid SD understates the
-  between-run uncertainty by about 4.8× here (cluster vs iid bootstrap). The paper's ± are therefore
-  a narrow tolerance for judging a reproduction from different training runs.
-
-**Proposed E13 convention [Proposed — needs approval].** Report two intervals for every reproduced
-ρ, neither attributed to the paper: (a) **primary:** 1.96 × SD of a **trace-cluster bootstrap**
-(resample the traces with replacement, keep each trace's kept checkpoints, pooled Spearman;
-B = 2000, seed 20261212), because traces are the independent unit; (b) **paper-comparable:**
-1.96 × SD of a checkpoint-iid bootstrap (same B/seed). Both are already computed in
-`e13_candidates.csv`; nothing in `src/` enables them until approval
-(`ProtocolConfig.uncertainty` stays `None`).
-
-## 3. E14 — validation gates on real data
-
-**Question** (Stage 2 §E): which automated checks must a real-data run pass before a number is
-reported, and with what thresholds.
-
-**Paper evidence.** None; the paper describes no validation gates. The gates come from identities
-proved in Stage 2 (C3: ConfCEcorr − ConfCE = err/n exactly; C7: LinCEcw(qua,m) ≤ ⌈n/m⌉/n and
-ConfCEcorr(qua,m) ≤ ⌈n/m⌉/n + 1/n; C5/scale checks against mean confidence/Brier loss).
-
-**Existing evidence.**
-- Stage 6: protocol gates, leakage tests and the real-data contract (100 classes, 5,000/5,000) in
-  `src/`; Stage 8 acceptance battery (`results/table1/ACCEPTANCE.json`, all passed: kept = rows,
-  24 rows, finite metrics, ρ recomputed exactly, CLI ≡ streaming on 300 checkpoints with max
-  difference 0.0).
-- Stage 10 (`e14_gates.json`, all 4,000 checkpoints): C3 max relative error 4.3e-16 (pass);
-  C7 0 violations, largest value 25 % of its bound (pass); all n = 5000; 4,000 unique
-  (trace, epoch); all finite. One degenerate temperature fit (`frac_025` epoch 2), reported.
-- Not run (need logits, which this sandbox cannot download from the gated dataset): C5 identity,
-  the two scale checks, a test-example bootstrap.
-
-**Settled?** In practice yes: the gates exist and pass. Formally no: the thresholds were never
-approved.
-
-**Proposed default [Proposed].** Adopt as the E14 gate set: real-data contract; E1–E12 fingerprint;
-C3 with relative tolerance 1e-9; C7 with zero violations; temperature fits converged with
-|f′| ≤ 1e-8 and every degenerate fit listed; driver equivalence with max difference 0.0 on ≥ 3 traces;
-the Stage 8 acceptance checks. Record the logit-dependent gates as not run.
-
-## 4. E15 — controlled secondary analyses
-
-**Question** (Stage 2 §E): which analyses beyond the 24-row comparison are reported.
-
-**Paper evidence.** None prescribed. Stage 2 proposed: (i) ConfCE vs ConfCEcorr differ only by
-err/n (C3); (ii) partial Spearman of calibration-error pairs controlling for err; (iii) coarse-bin
-gaps against the C6 noise band.
-
-**Existing evidence (exploratory, `e15_partial_spearman.csv`).** (i) holds exactly (E14). (ii) On
-the approved pool, the cross-bin agreement of the truthful metrics is mostly shared dependence on
-err: ConfCEcorr 2k-vs-20 ρ = 0.795 → partial 0.173; LinCEcw 2k-vs-20 0.668 → 0.147; LinCEcw 20-vs-5
-stays 0.976. For the non-truthful metrics the partials change little (e.g. ConfECE 20-vs-5
-0.784 → 0.776). (iii) Needs logits; not run.
-
-**Proposed default [Proposed].** Report (i) and (ii), labelled exploratory and kept out of the
-reproduction verdict; add nothing else. They bear on interpreting the paper's robustness claim,
-not on whether Table 1 reproduces.
-
-## 5. E16 — success / falsification thresholds
-
-**Question.** What result counts as "reproduced"?
-
-**Paper evidence.** None; the ± are descriptive. The Stage 1 §11 criteria (a LinCEcw(qua) vs
-ConfECE(fix) contrast) are not in the repository, and Stage 2 (S1-8) found that contrast confounded
-by four differences at once.
-
-**Existing evidence.** Stage 8 used "|Δ| within the printed ±" per row. Stage 10 evaluated the
-approved arm under every plausible criterion (`table1_comparison.csv`):
-
-| criterion | rows met (approved arm) |
-|---|---|
-| |Δ| ≤ printed ± (Stage 8 rule) | 0/24 |
-| |Δ| ≤ printed ± + 0.001 (rounding of ρ and ±) | 1/24 (row 19) |
-| |Δ| ≤ √(paper ±² + our cluster-bootstrap ±²) | 2/24 (rows 13, 19) |
-| |Δ| ≤ 0.05 | 3/24 (rows 13, 19, 24) |
-
-No sensitivity arm does better than 2/24 on the rounding-aware rule (`arms_summary.csv`).
-**The verdict "not reproduced" therefore does not depend on how E16 is set.**
-
-**Proposed default [Proposed].** Row level: *consistent* if |Δ| ≤ √(paper ±² + our cluster ±²),
-which accounts for the fact that ours is an independent set of training runs. Table level:
-*reproduced* only if ≥ 20/24 rows are consistent; *qualitatively reproduced* if the paper's stated
-pattern holds (truthful families have higher cross-bin and err agreement than non-truthful ones).
-Because these thresholds are being set after seeing the data, they must be labelled post hoc.
-
-## 6. Decisions requested from the user
-
-1. E13: approve the proposed two-interval convention (§2), or keep "no interval".
-2. E14: approve the gate set (§3).
-3. E15: approve the two exploratory analyses (§4).
-4. E16: approve the post-hoc success rule (§5).
-5. E11/E12: acknowledge the corrected evidence (§1.1). Keeping them as approved is consistent with
-   the data; changing them is not recommended by this analysis and would not change the verdict.
+`src/protocol.py`, `configs/protocol.yaml`, `docs/DECISIONS.md`, this file, `PROJECT_STATE.json` and
+`reproduction_report.md` carry the same statuses and values. `tests/test_config_consistency.py`
+checks YAML against code (E11–E16 values, E13 settings, E14 thresholds, the E16 rule and the digest), and
+`tests/test_protocol.py` checks that no decision is unresolved.

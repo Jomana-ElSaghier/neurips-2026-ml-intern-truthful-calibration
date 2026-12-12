@@ -1,0 +1,83 @@
+{
+  "A_tex_has_24_rows": {
+    "pass": true,
+    "n": 24,
+    "tex_sha256": "55405359948124106f75c044d6e829f3615a243fb6d23761662607b4914904b5"
+  },
+  "A_yaml_matches_tex": {
+    "pass": true
+  },
+  "A_comparison_matches_tex": {
+    "pass": true
+  },
+  "A_owner_listed_11_values_match_tex": {
+    "pass": true
+  },
+  "B_4000_unique_inputs": {
+    "pass": true,
+    "n": 4000
+  },
+  "B_input_sha256_equal_manifest": {
+    "pass": true
+  },
+  "B_inputs_digest_equals_stage8": {
+    "pass": true,
+    "digest": "4194a705a33050df51f76ba67906adae7ebed914fd932b45215ef48d206d8da9"
+  },
+  "C_same_checkpoints": {
+    "pass": true
+  },
+  "C_40_traces_x_epochs_1_100": {
+    "pass": true
+  },
+  "C_err_identical": {
+    "pass": true
+  },
+  "C_metrics_close": {
+    "pass": true,
+    "max_rel_by_metric": {
+      "ConfCE(qua,20)": 9.043862644783046e-08,
+      "ConfCE(qua,2000)": 2.8978092230479163e-09,
+      "ConfCE(qua,5)": 2.0190778358842327e-07,
+      "ConfCEcorr(qua,20)": 2.3644211345881627e-08,
+      "ConfCEcorr(qua,2000)": 3.1245536746563997e-10,
+      "ConfCEcorr(qua,5)": 6.916878176937343e-08,
+      "ConfECE(fix,20)": 8.742039081743634e-08,
+      "ConfECE(fix,2000)": 2.0994604776766143e-10,
+      "ConfECE(fix,5)": 2.6166919960645435e-07,
+      "LinCEcw(qua,20)": 5.3409855454955135e-09,
+      "LinCEcw(qua,2000)": 3.12717373784615e-10,
+      "LinCEcw(qua,5)": 8.814034250111845e-09
+    },
+    "temperature_max_rel": 7.343822716191446e-09,
+    "degenerate_same": true
+  },
+  "D_408_correlations": {
+    "pass": true,
+    "n": 408,
+    "max_abs_diff_vs_stage8_metrics": 0.0,
+    "max_abs_diff_vs_e2e_metrics": 0.0,
+    "n_or_units_mismatches": 0
+  },
+  "E_24_rows_recomputed": {
+    "pass": true,
+    "mismatching_rows": []
+  },
+  "F_primary_pool": {
+    "pass": true,
+    "n": 3210,
+    "traces_contributing": 34,
+    "traces_fully_excluded": [
+      "frac_025",
+      "frac_050",
+      "frac_075",
+      "frac_100",
+      "frac_125",
+      "frac_150"
+    ],
+    "min_per_contributing_trace": 79,
+    "frac_175_kept": 79,
+    "boundary_err_eq_0_6": 0
+  },
+  "all_pass": true
+}

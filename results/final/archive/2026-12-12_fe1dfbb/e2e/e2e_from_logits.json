@@ -1,0 +1,105 @@
+{
+  "date_utc": "2026-12-12",
+  "what": "end-to-end re-run of every metric from the 4,000 NPZ checkpoints with the pinned src/ path",
+  "driver": "experiments/reproduce_table1_streaming.py via experiments/run_streaming_in_batches.py (8 batches of 5 traces; --warmup none so every checkpoint is scored)",
+  "dataset_revision": "3f6d77e96ebb9e6ec06d9d1a1c5223af888ef79b",
+  "inputs": {
+    "n": 4000,
+    "sha256_match_logits_manifest_v3": true,
+    "inputs_sha256_sorted_by_file": "4194a705a33050df51f76ba67906adae7ebed914fd932b45215ef48d206d8da9",
+    "stage8_inputs_sha256": "4194a705a33050df51f76ba67906adae7ebed914fd932b45215ef48d206d8da9"
+  },
+  "pool_hashes_vs_manifest": "all 4,000 LFS sha256 on the Hub equal logits_manifest_v3.json (authenticated tree read)",
+  "metric_diff_vs_stage8_metrics_csv": {
+    "epoch": {
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "n_not_bit_identical": 0
+    },
+    "temperature": {
+      "max_abs_diff": 1.4758543276371938e-08,
+      "max_rel_diff": 7.343822716191446e-09,
+      "n_not_bit_identical": 61
+    },
+    "err": {
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "n_not_bit_identical": 0
+    },
+    "n": {
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "n_not_bit_identical": 0
+    },
+    "ConfCE(qua,20)": {
+      "max_abs_diff": 5.6832261200725695e-12,
+      "max_rel_diff": 9.043862644783046e-08,
+      "n_not_bit_identical": 2096
+    },
+    "ConfCE(qua,2000)": {
+      "max_abs_diff": 6.1133962611171e-14,
+      "max_rel_diff": 2.8978092230479163e-09,
+      "n_not_bit_identical": 349
+    },
+    "ConfCE(qua,5)": {
+      "max_abs_diff": 1.893284693518099e-11,
+      "max_rel_diff": 2.0190778358842327e-07,
+      "n_not_bit_identical": 2806
+    },
+    "ConfCEcorr(qua,20)": {
+      "max_abs_diff": 5.683226106520042e-12,
+      "max_rel_diff": 2.3644211345881627e-08,
+      "n_not_bit_identical": 1070
+    },
+    "ConfCEcorr(qua,2000)": {
+      "max_abs_diff": 6.113395922303921e-14,
+      "max_rel_diff": 3.1245536746563997e-10,
+      "n_not_bit_identical": 140
+    },
+    "ConfCEcorr(qua,5)": {
+      "max_abs_diff": 1.893284693518099e-11,
+      "max_rel_diff": 6.916878176937343e-08,
+      "n_not_bit_identical": 2079
+    },
+    "ConfECE(fix,20)": {
+      "max_abs_diff": 1.4590131325320499e-09,
+      "max_rel_diff": 8.742039081743634e-08,
+      "n_not_bit_identical": 1936
+    },
+    "ConfECE(fix,2000)": {
+      "max_abs_diff": 3.8856112771767926e-11,
+      "max_rel_diff": 2.0994604776766143e-10,
+      "n_not_bit_identical": 398
+    },
+    "ConfECE(fix,5)": {
+      "max_abs_diff": 1.745519000173612e-09,
+      "max_rel_diff": 2.6166919960645435e-07,
+      "n_not_bit_identical": 2520
+    },
+    "LinCEcw(qua,20)": {
+      "max_abs_diff": 2.5201216473076746e-14,
+      "max_rel_diff": 5.3409855454955135e-09,
+      "n_not_bit_identical": 751
+    },
+    "LinCEcw(qua,2000)": {
+      "max_abs_diff": 6.082141253583185e-16,
+      "max_rel_diff": 3.12717373784615e-10,
+      "n_not_bit_identical": 235
+    },
+    "LinCEcw(qua,5)": {
+      "max_abs_diff": 6.173246846840437e-14,
+      "max_rel_diff": 8.814034250111845e-09,
+      "n_not_bit_identical": 772
+    }
+  },
+  "correlations": "final_analysis.py on metrics_from_logits.csv reproduces all 408 arm x pair rho of arms_correlations.csv with max |d rho| = 0.0; arms_summary counts identical",
+  "default_warmup_check": "reproduce_table1_streaming.py with default --warmup err_threshold:0.6 on trace frac_175: 100 found, 79 kept, kept set == {err <= 0.6} from Stage 8 values",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "cpu": "2 vCPU Lor sandbox",
+    "wall_clock_min": 68
+  },
+  "note": "Temperatures differ from Stage 8 by <= 7.3e-9 relative (convergence within |f'| <= 1e-8 on a different build); metrics by <= 2.7e-7 relative; no Spearman rank changes."
+}

@@ -1,0 +1,24 @@
+{
+  "input": {
+    "size": 1365123,
+    "sha256": "653e7f7634563a9b8c3ada5342441ad122fc077772c4b68fbe50fe3fae3f7099",
+    "git_blob_sha1": "153b053a5f0c40643978f5524c63f186f342b31a"
+  },
+  "e14_gates": {
+    "C3_identity_max_rel_error": 4.259122299204527e-16,
+    "C3_identity_pass": true,
+    "C7_bound_violations": 0,
+    "C7_max_fraction_of_bound": 0.2501386654400586,
+    "C7_bound_pass": true,
+    "all_n_equal_5000": true,
+    "unique_identities": true,
+    "all_finite": true,
+    "not_run_need_logits": [
+      "C5 identity at m = n (ConfCEcorr vs mean confidence loss)",
+      "scale check n*ConfCEcorr(qua,2000) ~ mean confidence loss",
+      "scale check k*n*LinCEcw(qua,2000) ~ mean Brier loss",
+      "test-example bootstrap / C6 null band"
+    ]
+  },
+  "e15_note": "exploratory; not part of the Table 1 comparison; E15 unresolved"
+}

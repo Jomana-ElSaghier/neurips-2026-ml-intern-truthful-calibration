@@ -1,0 +1,50 @@
+{
+  "err_threshold:0.6": {
+    "traces": [
+      "frac_175",
+      "full"
+    ],
+    "rows": [
+      178,
+      178
+    ],
+    "same_names": true,
+    "max_metric_abs_diff": 0.0,
+    "bit_identical_metrics_csv": true,
+    "max_rho_abs_diff": 0.0,
+    "inputs_sha256_equal": true,
+    "kept": [
+      178,
+      178
+    ],
+    "kept_flags_equal": true,
+    "decisions_sha256": [
+      "a0f998481cbe",
+      "a0f998481cbe"
+    ]
+  },
+  "none": {
+    "traces": [
+      "frac_175",
+      "full"
+    ],
+    "rows": [
+      200,
+      200
+    ],
+    "same_names": true,
+    "max_metric_abs_diff": 0.0,
+    "bit_identical_metrics_csv": true,
+    "max_rho_abs_diff": 0.0,
+    "inputs_sha256_equal": true,
+    "kept": [
+      200,
+      200
+    ],
+    "kept_flags_equal": true,
+    "decisions_sha256": [
+      "a0f998481cbe",
+      "a0f998481cbe"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+batch 1/8 done: frac_025,frac_050,frac_075,frac_100,frac_125
+batch 2/8 done: frac_150,frac_175,frac_200,frac_225,frac_250
+batch 3/8 done: frac_275,frac_300,frac_325,frac_350,frac_375
+batch 4/8 done: frac_400,frac_425,frac_450,frac_475,frac_500
+batch 5/8 done: frac_525,frac_550,frac_575,frac_600,frac_625
+batch 6/8 done: frac_650,frac_675,frac_700,frac_725,frac_750
+batch 7/8 done: frac_775,frac_800,frac_825,frac_850,frac_875
+batch 8/8 done: frac_900,frac_925,frac_950,frac_975,full
+merged 4000 rows from 8 batches
+exit 0

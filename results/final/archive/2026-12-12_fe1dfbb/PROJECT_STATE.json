@@ -1,0 +1,199 @@
+{
+  "project": {
+    "paper": "arXiv:2510.06388v2",
+    "table": "Table 1 (tab:trend-spearman), PDF p22, within-model column",
+    "stage": "10 (final)",
+    "updated_utc": "2026-12-12T09:55:00Z"
+  },
+  "repository": {
+    "github": "Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration",
+    "branch": "recovery/crash-safe-trainer",
+    "head_at_handover": "e05b87564896e57ea56a1dfe5b03a89a30f5042c",
+    "stage10_commits": {
+      "fb0df6b": "tests/drivers aligned with approved E11/E12; suite green",
+      "f9c90e9": "final analysis, E13 investigation, E14/E15 diagnostics",
+      "next": "results/final deliverables and end-to-end evidence"
+    },
+    "analysis_code_commit": "f9c90e9"
+  },
+  "dataset": {
+    "repo": "JomanaElsaghier/s7-cifar100-table1-checkpoints",
+    "revision": "3f6d77e96ebb9e6ec06d9d1a1c5223af888ef79b",
+    "gated": true,
+    "checkpoints": {
+      "npz_files": 4000,
+      "traces": 40,
+      "epochs_per_trace": 100,
+      "total_bytes_gb": 16.32,
+      "manifest": "logits_manifest_v3.json",
+      "paths_and_sizes_match_manifest": true,
+      "sha256_checked": true,
+      "sha256_note": "all 4,000 Hub LFS sha256 equal logits_manifest_v3.json (authenticated read, 2026-12-12)"
+    },
+    "stage8_results_verified": "20 text artifacts under results/ match HF git blob ids; Stage 8 artifact_sha256 entries match"
+  },
+  "tests": {
+    "result": "302 passed, 2 skipped",
+    "skipped": [
+      "tests/test_train_exactness.py (needs CUDA + fixtures)",
+      "tests/test_train_resume.py (targets superseded 7bf907d trainer)"
+    ],
+    "python": "3.12.3"
+  },
+  "decisions": {
+    "fingerprint_E1_E12": "e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4",
+    "approved": {
+      "E1-E10": "2026-12-10",
+      "E11": "pooled (team convention), 2026-12-12",
+      "E12": "warm-up keep test err <= 0.6 (team convention), 2026-12-12"
+    },
+    "E11_E12_evidence_corrected": "Stage 9 figures came from a non-pinned path; see methodology_decisions.md 1.1. Decisions unchanged.",
+    "unresolved": {
+      "E13": "dossier + proposal (trace-cluster bootstrap primary, checkpoint-iid paper-comparable); awaiting approval",
+      "E14": "dossier + proposed gate set; awaiting approval",
+      "E15": "dossier + proposed exploratory analyses; awaiting approval",
+      "E16": "dossier + proposed post-hoc success rule; verdict invariant to E16; awaiting approval"
+    }
+  },
+  "results": {
+    "primary_arm": "pooled, err<=0.6",
+    "n_checkpoints": 3210,
+    "mean_abs_delta": 0.2052,
+    "max_abs_delta": 0.5684,
+    "within_paper_pm": 0,
+    "within_paper_pm_rounding_aware": 1,
+    "within_combined_cluster_pm": 2,
+    "within_0.05": 3,
+    "rank_agreement_spearman": 0.8867,
+    "pearson": 0.9429,
+    "verdict": "NOT REPRODUCED quantitatively; qualitative truthful-vs-non-truthful pattern reproduced",
+    "e13_conclusion": "paper +/- = 1.96 SD (author-stated); consistent with checkpoint-level independence, N~3.3k-3.7k; exact procedure not identifiable"
+  },
+  "budget": {
+    "cap_usd": 30,
+    "prior_estimate_usd": 4.6,
+    "stage10_compute_usd": 0.0,
+    "stage10_note": "all Stage 10 work, including the 68-min end-to-end re-run, ran on the Lor sandbox CPU; no GPU or HF jobs; 0 USD"
+  },
+  "access": {
+    "github": "push to recovery/crash-safe-trainer verified as Jomana-ElSaghier",
+    "huggingface": "HF_TOKEN_JOMANA provided via secure paste 2026-12-12: identity JomanaElsaghier, fine-grained, repo read+write",
+    "blocked": []
+  },
+  "next_actions": [
+    "user decisions on E13-E16 (methodology_decisions.md section 6)",
+    "acknowledge the corrected E11/E12 evidence (section 1.1)"
+  ],
+  "artifacts": {
+    "analysis_manifest.json": {
+      "sha256": "2f8e876c98c1ffbaf158623c96b1dfb13f856207bb181908af552533a76d63e8",
+      "bytes": 1543
+    },
+    "arms_correlations.csv": {
+      "sha256": "35581a37d61ce7e5ff2cb72bc56080d6f66bb50b3ea7d31ec9ee63136d391b4c",
+      "bytes": 30013
+    },
+    "arms_summary.csv": {
+      "sha256": "f757ae57afea019e5fc255aa7c35095c5ce2b965fd9c3a4b1809ecac1c12d1d0",
+      "bytes": 2871
+    },
+    "e13_candidates.csv": {
+      "sha256": "7a693ae358a605cb162e264a36cae94934f307c2d6cc19ca47303bbc1dfd495f",
+      "bytes": 5303
+    },
+    "e13_implied_n.csv": {
+      "sha256": "f554ad8d05b2f292eb83eb1128649902178e97f44887ffa01be0b5e419a6c1cc",
+      "bytes": 1899
+    },
+    "e13_paper_pm_feasibility.csv": {
+      "sha256": "cbdff62526881171a54df9e4c5885a451a890d0a13afbc9a4828de3bb7b9dfc0",
+      "bytes": 303
+    },
+    "e13_summary.json": {
+      "sha256": "dc3ffbb8b1874c5051a677f604f435b722da1035e3e827ccccc7e457a9861306",
+      "bytes": 3499
+    },
+    "e14_gates.json": {
+      "sha256": "9089c3aad054fb965c0bb2db2f9692e84580c7fe54701c688ad311a6cc80f9ec",
+      "bytes": 847
+    },
+    "e15_partial_spearman.csv": {
+      "sha256": "0e60dcc2b1d0bc0e96c38d4739102c3e93bdd28027dd1d1c16f54704c3d19d0f",
+      "bytes": 1018
+    },
+    "e2e/e2e_from_logits.json": {
+      "sha256": "5372b6df0263e56c742667d67c6d1ab8b2693138edc43c4c0b7a05d15e1f849d",
+      "bytes": 3857
+    },
+    "e2e/metrics_from_logits.csv": {
+      "sha256": "b22aa4f126531dfff24d24e9731b4bdff3ada4534ab58274c468c0f9db10016c",
+      "bytes": 1369142
+    },
+    "figures/fig1_paper_vs_ours.png": {
+      "sha256": "284beca0eff774772aa5a929efa8f1c8c8525d0cf241d7b513df01a7f5c5b64f",
+      "bytes": 57109
+    },
+    "figures/fig2_warmup_threshold.png": {
+      "sha256": "df948c1900350b6b8251a70a7c272a176ef2cdd23f6eaf98471d39b61aa00406",
+      "bytes": 84437
+    },
+    "figures/fig3_e13_pm_candidates.png": {
+      "sha256": "35802e64ee994be695ffcd47bd12580f03eee6e9fc8b79e8a965d43a756d1bd2",
+      "bytes": 46836
+    },
+    "methodology_decisions.md": {
+      "sha256": "e0808e10fdb2b9eece021f38a2c359ebcbabe001937a3091e3d887c8f12c4f97",
+      "bytes": 13015
+    },
+    "reproducibility_instructions.md": {
+      "sha256": "fc1236e980497a037dbda0b46f15d939ecd18b3343ce158fa6514764e62dc0e3",
+      "bytes": 5529
+    },
+    "reproduction_report.md": {
+      "sha256": "f7384ff4057ad8d02a13e469c9915844a54aeb510cc5ffaf5b91e064041afda6",
+      "bytes": 13221
+    },
+    "stage9_metric_value_diffs.csv": {
+      "sha256": "e8d16dcc0982b594331e10249c34077c710c11bf8c2a24ab2e0f9d82e219c2f1",
+      "bytes": 908
+    },
+    "stage9_reconciliation.csv": {
+      "sha256": "03e14cbbe87b30534d6dfdf7c6803738eafd4cfc8e32a73550925557c7db2e9e",
+      "bytes": 6090
+    },
+    "stage9_reconciliation.json": {
+      "sha256": "62a1f557eb6cf327e0a9adf50ba1dbd10f00a34e039ce2b8fc8969a4679bf699",
+      "bytes": 1320
+    },
+    "table1_comparison.csv": {
+      "sha256": "1bd7784feb2f41b6cc504c51affdc7f18efdfe7527f95a1e205fae0ba8817789",
+      "bytes": 4652
+    }
+  },
+  "inputs": {
+    "results/table1/pooled_none/metrics.csv": {
+      "git_blob_sha1": "153b053a5f0c40643978f5524c63f186f342b31a",
+      "sha256": "653e7f7634563a9b8c3ada5342441ad122fc077772c4b68fbe50fe3fae3f7099",
+      "bytes": 1365123
+    },
+    "results/stage9/variants_per_checkpoint.csv": {
+      "git_blob_sha1": "c95cdd9beae193bf819bb14a2dcc4b35caf15202",
+      "sha256": "9d60158d6eb96564618c2f156835cc1a019e2ed64ce102f5f6f242a06492679e",
+      "bytes": 806099
+    },
+    "paper_v2_source_tgz_sha256": "284a42c01bbfcadc4d7b276a3fb69600c1ac0bbd1626897af6e8754907678994",
+    "paper_v2_pdf_sha256": "200a9ab30e23c5eeb20f34f9203a7369f2f28e2dab8e7079f2a58cc536091d6a"
+  },
+  "e2e_from_logits": {
+    "done": true,
+    "identical_correlations": true,
+    "max_abs_d_rho": 0.0,
+    "inputs_sha256": "4194a705a33050df51f76ba67906adae7ebed914fd932b45215ef48d206d8da9",
+    "max_rel_metric_diff_vs_stage8": 2.7e-07,
+    "evidence": "e2e/e2e_from_logits.json"
+  },
+  "publication": {
+    "github": "results/final/ on recovery/crash-safe-trainer",
+    "hf_mirror": "results/final/ on JomanaElsaghier/s7-cifar100-table1-checkpoints (additive upload; checkpoints/ and logits_manifest* untouched)"
+  }
+}

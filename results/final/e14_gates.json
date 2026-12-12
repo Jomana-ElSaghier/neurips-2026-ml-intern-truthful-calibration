@@ -13,12 +13,71 @@
     "all_n_equal_5000": true,
     "unique_identities": true,
     "all_finite": true,
+    "fits_total": 4000,
+    "fits_not_converged": 31,
+    "fits_degenerate": [
+      "frac_025__epoch002"
+    ],
+    "fits_not_converged_names": [
+      "frac_025__epoch048",
+      "frac_025__epoch054",
+      "frac_025__epoch070",
+      "frac_025__epoch091",
+      "frac_025__epoch098",
+      "frac_100__epoch014",
+      "frac_125__epoch027",
+      "frac_125__epoch041",
+      "frac_150__epoch038",
+      "frac_250__epoch008",
+      "frac_250__epoch017",
+      "frac_250__epoch073",
+      "frac_275__epoch037",
+      "frac_325__epoch016",
+      "frac_350__epoch004",
+      "frac_375__epoch032",
+      "frac_400__epoch081",
+      "frac_400__epoch082",
+      "frac_450__epoch060",
+      "frac_500__epoch022",
+      "frac_550__epoch020",
+      "frac_625__epoch038",
+      "frac_650__epoch023",
+      "frac_650__epoch063",
+      "frac_650__epoch088",
+      "frac_650__epoch099",
+      "frac_775__epoch053",
+      "frac_825__epoch070",
+      "frac_900__epoch020",
+      "frac_900__epoch032",
+      "frac_975__epoch003"
+    ],
+    "e9_impact": {
+      "n_not_converged_strict_e9": 31,
+      "max_abs_grad_at_fit": 2.9150044245795925e-08,
+      "max_beta_rel_diff": 1.2049085458015692e-08,
+      "max_metric_rel_change": 6.685359621335645e-07,
+      "max_abs_rho_change": 0.0
+    },
+    "fit_gate_pass": true,
+    "inputs_gate_pass": true,
+    "equivalence_gate_pass": true,
     "not_run_need_logits": [
       "C5 identity at m = n (ConfCEcorr vs mean confidence loss)",
       "scale check n*ConfCEcorr(qua,2000) ~ mean confidence loss",
       "scale check k*n*LinCEcw(qua,2000) ~ mean Brier loss",
       "test-example bootstrap / C6 null band"
+    ],
+    "all_gates_pass": true,
+    "gates_evaluated": [
+      "C3_identity_pass",
+      "C7_bound_pass",
+      "all_n_equal_5000",
+      "unique_identities",
+      "all_finite",
+      "fit_gate_pass",
+      "inputs_gate_pass",
+      "equivalence_gate_pass"
     ]
   },
-  "e15_note": "exploratory; not part of the Table 1 comparison; E15 unresolved"
+  "e15_note": "E15 (approved 2026-12-12): exploratory; not part of the Table 1 verdict"
 }

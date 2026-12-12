@@ -1,0 +1,11 @@
+formula,column,n_feasible,n_min,n_max
+fisher_delta,within,0,,
+fisher_delta,cross,93,3685,3777
+fieller_1.06,within,0,,
+fieller_1.06,cross,99,3905,4003
+bonett_wright,within,0,,
+bonett_wright,cross,0,,
+t_style,within,0,,
+t_style,cross,0,,
+naive_sqrt_n,within,0,,
+naive_sqrt_n,cross,93,3682,3774

@@ -1,0 +1,29 @@
+{
+  "rule": "E16 (approved 2026-12-12, post hoc): row consistent iff |delta| <= sqrt(pm_paper^2 + pm_E13^2); table reproduced iff >= 20/24 rows consistent",
+  "rows_consistent": 2,
+  "rows_within_printed_pm_strict": 0,
+  "rows_within_printed_pm_rounding_aware": 1,
+  "quantitative_verdict": "NOT REPRODUCED",
+  "qualitative_check": {
+    "claim": "truthful errors agree across bin counts more than non-truthful ones (Table 1 caption, p22)",
+    "mean_cross_bin_rho_by_family": {
+      "ConfECE": {
+        "ours_mean": 0.44963233333333336,
+        "paper_mean": 0.12300000000000001
+      },
+      "ConfCE": {
+        "ours_mean": 0.48220799999999997,
+        "paper_mean": 0.20233333333333334
+      },
+      "ConfCEcorr": {
+        "ours_mean": 0.7097036666666666,
+        "paper_mean": 0.5363333333333333
+      },
+      "LinCEcw": {
+        "ours_mean": 0.7904070000000001,
+        "paper_mean": 0.9303333333333333
+      }
+    },
+    "holds_in_reproduction": true
+  }
+}

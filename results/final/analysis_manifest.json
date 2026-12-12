@@ -18,7 +18,7 @@
       "is_assumption": false,
       "note": "E12 approved 2026-12-12: drop checkpoints with test classification error above 0.6; the threshold is a team convention, not the authors'"
     },
-    "uncertainty": null,
+    "uncertainty": "trace_cluster_bootstrap",
     "tie_policy": "seeded_uniform",
     "seed": 0,
     "bin_counts": [
@@ -27,19 +27,22 @@
       2000
     ]
   },
-  "decisions_sha256": "e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4",
-  "unresolved_decisions": [
-    "E13",
-    "E14",
-    "E15",
-    "E16"
-  ],
-  "uncertainty_in_primary_table": null,
+  "decisions_sha256": "e16c4607b9697982bab4cddc93183c9d38678c8fb9167a31ccfff8e07c6843c8",
+  "unresolved_decisions": [],
+  "uncertainty_in_primary_table": {
+    "method": "trace_cluster_bootstrap",
+    "z": 1.96,
+    "n_boot": 2000,
+    "seed": 20261212,
+    "generator": "numpy default_rng([seed, row_index])",
+    "column": "ours_pm_trace_cluster_bootstrap",
+    "approved": "E13, 2026-12-12"
+  },
   "stage9_input": {
     "sha256": "9d60158d6eb96564618c2f156835cc1a019e2ed64ce102f5f6f242a06492679e",
     "git_blob_sha1": "c95cdd9beae193bf819bb14a2dcc4b35caf15202"
   },
-  "note": "E13 open: no \u00b1 here is attributed to the paper; bootstrap/analytic \u00b1 are diagnostics for the E13 investigation only.",
+  "note": "No \u00b1 here is attributed to the paper. The E13 interval is the project's approved convention; the other \u00b1 columns are E13 diagnostics.",
   "versions": {
     "python": "3.12.3",
     "numpy": "2.5.5",

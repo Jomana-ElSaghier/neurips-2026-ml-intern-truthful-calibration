@@ -1,0 +1,40 @@
+{
+  "input": {
+    "path_in_dataset": "results/stage9/variants_per_checkpoint.csv",
+    "size": 806099,
+    "sha256": "9d60158d6eb96564618c2f156835cc1a019e2ed64ce102f5f6f242a06492679e",
+    "git_blob_sha1": "c95cdd9beae193bf819bb14a2dcc4b35caf15202"
+  },
+  "n_checkpoints": 840,
+  "err_identical": true,
+  "temperature_ratio_stage9_over_pinned_quantiles": {
+    "0.0": 0.1929476981096411,
+    "0.1": 1.009536747262913,
+    "0.5": 1.021827403950243,
+    "0.9": 1.0343221813388574,
+    "1.0": 1.0663887996813997
+  },
+  "correlation_summary": {
+    "none": {
+      "n": 840,
+      "stage9_values_mean_abs_delta": 0.20323306192238744,
+      "pinned_values_mean_abs_delta": 0.2616637401110748,
+      "stage9_rank_agreement": 0.760165271286068,
+      "pinned_rank_agreement": 0.6510111047570044
+    },
+    "err<=0.6": {
+      "n": 663,
+      "stage9_values_mean_abs_delta": 0.10112898555882706,
+      "pinned_values_mean_abs_delta": 0.20900514365349454,
+      "stage9_rank_agreement": 0.9554251149974208,
+      "pinned_rank_agreement": 0.8997608388391732
+    },
+    "err<=0.5": {
+      "n": 571,
+      "stage9_values_mean_abs_delta": 0.09734795449365619,
+      "pinned_values_mean_abs_delta": 0.1950863028623054,
+      "stage9_rank_agreement": 0.9345510114380781,
+      "pinned_rank_agreement": 0.8867145241145838
+    }
+  }
+}
