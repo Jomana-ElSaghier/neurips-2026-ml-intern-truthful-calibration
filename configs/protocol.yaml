@@ -2,7 +2,7 @@ schema_version: 2
 # Human-readable mirror of the code. No module reads this file; the values
 # below are checked against src/ by tests/test_config_consistency.py.
 paper: arXiv:2510.06388v2
-decisions_approved_on: 2026-12-10   # E1-E10; E11-E12 on 2026-12-12; E13-E16 open
+decisions_approved_on: 2026-12-10   # E1-E10; E11-E16 on 2026-12-12
 decisions:
   E1:
     metric: confece
@@ -104,12 +104,77 @@ decisions:
       0.2471 / rank 0.675 -> err <= 0.6 0.2052 / rank 0.887 (3,210 kept). The
       direction holds, the size was overstated; decision unchanged.
       See results/final/methodology_decisions.md section 1.1.
+  E13:
+    uncertainty:
+      primary: trace_cluster_bootstrap      # resample traces (training runs) with replacement
+      sensitivity: checkpoint_bootstrap     # every pooled checkpoint iid ("paper-comparable")
+      statistic: "1.96 x SD (ddof=1) of the bootstrap distribution of the pooled Spearman"
+      z: 1.96
+      n_boot: 2000
+      seed: 20261212
+      generator: "numpy default_rng([seed, row_index]) per Table 1 row"
+      implementation: src/uncertainty.py
+    status: approved
+    approved_on: 2026-12-12
+    label: project_convention   # the paper's procedure is not recoverable
+    evidence: >-
+      Caption p22 states only "1.96 standard deviations". No single-N closed form fits the
+      within-model column; on our pool the checkpoint-iid SD matches the printed ± (median
+      ratio 0.93), the trace-cluster SD is 4.9x wider (e13_candidates.csv).
+    rationale: >-
+      Traces are the independent units of a re-training; checkpoints within a trace are
+      strongly dependent, so the cluster bootstrap is the honest between-run uncertainty.
+      The iid version is kept only to show comparability with the printed ±.
+    alternatives: [checkpoint_bootstrap as primary, Fisher-delta analytic SE, per-trace SE, no interval]
+  E14:
+    gates:
+      real_data_contract: true
+      decision_digest: true
+      inputs: "4,000 unique files, sha256 equal logits_manifest_v3.json"
+      c3_rel_tol: 1.0e-9
+      c7_violations: 0
+      temperature_gtol: 1.0e-8   # strict E9 criterion; violations are counted, not hidden
+      temperature_policy: >-
+        every fit with |f'| > gtol at the returned beta is re-scored at its Brent root;
+        the gate passes only if no rho changes (experiments/e9_nonconvergence_impact.py).
+        Set after observing 31/4,000 fits stopping at |f'| <= 2.9e-8 (Stage 10 audit).
+      driver_equivalence_max_diff: 0.0
+      implementation: experiments/e14_e15_diagnostics.py (exit 1 on any failed gate)
+    status: approved
+    approved_on: 2026-12-12
+    label: project_convention
+    evidence: "results/final/e14_gates.json; Stage 8 ACCEPTANCE.json; audit/equivalence.json"
+    rationale: "identities and bounds proved in Stage 2 (C3, C7) plus provenance checks; no paper gates exist"
+    alternatives: [Stage 8 acceptance battery only, add logit-dependent C5/scale checks (not run)]
+  E15:
+    analyses: [c3_identity, partial_spearman_given_err]
+    scope: exploratory, outside the verdict
+    status: approved
+    approved_on: 2026-12-12
+    label: project_convention
+    evidence: "results/final/e15_partial_spearman.csv"
+    rationale: "both proposed in Stage 2 and computable without logits; they inform interpretation only"
+    alternatives: [none, add C6 noise band (needs logits)]
+  E16:
+    rule:
+      row: "PASS iff |ours - paper| <= sqrt(pm_paper^2 + pm_E13^2)"
+      rows_needed: 20
+      of: 24
+      also_reported: [strict within printed ±, within printed ± + 0.001 rounding, within 0.05]
+      qualitative: "truthful families have higher mean cross-bin rho than non-truthful ones"
+    status: approved
+    approved_on: 2026-12-12
+    label: project_convention_post_hoc   # fixed after the data were seen
+    evidence: "results/final/e16_verdict.json; verdict identical under every rule tested"
+    rationale: >-
+      An independent re-training must be judged against paper and reproduction uncertainty
+      combined; the printed ± alone are checkpoint-level and about 5x narrower than run-to-run spread.
+    alternatives: ["strict within printed ± (Stage 8 rule)", "|delta| <= 0.05", "rank agreement only"]
+decisions_digest: e16c4607b9697982bab4cddc93183c9d38678c8fb9167a31ccfff8e07c6843c8   # E1-E16; E1-E12 subset e456be51...
 uncertainty:
-  status: not_implemented
-  reason: E13 unresolved
-  # No --pm flag exists. Manifests record uncertainty: null and
-  # contains_uncertainty: false; correlations.csv has paper_pm (the paper's
-  # printed value) only.
+  status: approved_E13
+  methods: [trace_cluster_bootstrap, checkpoint_bootstrap]
+  where: experiments/final_analysis.py (drivers write point estimates; manifests say so)
 warmup:
   default: "err_threshold:0.6"   # E12 approved 2026-12-12 (team convention)
   options: [err_threshold, none, drop_first_k]

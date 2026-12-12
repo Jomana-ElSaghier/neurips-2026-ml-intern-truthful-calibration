@@ -1,6 +1,6 @@
 """E14/E15 evidence from the published per-checkpoint metrics (no logits needed).
 
-E14 (validation gates on real data) - checks proposed in Stage 2 (RECONCILIATION_REPORT
+E14 (validation gates on real data; approved 2026-12-12) - checks proposed in Stage 2 (RECONCILIATION_REPORT
 section E) that can be evaluated from metrics.csv alone:
   C3  ConfCEcorr(qua,m) - ConfCE(qua,m) == err / n, exactly, for every checkpoint and m
   C7  LinCEcw(qua,m) <= ceil(n/m)/n ;  ConfCEcorr(qua,m) <= ceil(n/m)/n + 1/n
@@ -8,7 +8,7 @@ section E) that can be evaluated from metrics.csv alone:
 Gates needing logits (C5 identity at m = n, the scale checks against the mean
 confidence / Brier loss) are listed as NOT RUN.
 
-E15 (controlled secondary analyses) - exploratory only, never part of the Table 1
+E15 (controlled secondary analyses; approved 2026-12-12) - exploratory only, never part of the Table 1
 comparison: partial Spearman of each within-family calibration-error pair
 controlling for err, on the primary pool (pooled, err <= 0.6).
 
@@ -46,6 +46,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--metrics", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("results/final"))
+    ap.add_argument("--driver-manifests", type=Path, nargs="*", default=[],
+                    help="manifest.json files of driver runs covering the pool (fit gates)")
+    ap.add_argument("--manifest", type=Path, default=None, help="logits_manifest_v3.json")
+    ap.add_argument("--e9-impact", type=Path, default=None,
+                    help="output of experiments/e9_nonconvergence_impact.py")
+    ap.add_argument("--equivalence", type=Path, default=None,
+                    help="CLI vs streaming equivalence JSON (Stage 10 audit)")
     a = ap.parse_args(argv)
     recs = load_records(a.metrics)
     n_test = protocol.PAPER["n_test"]
@@ -74,6 +81,39 @@ def main(argv=None) -> int:
     gates["all_n_equal_5000"] = all(r.n == n_test for r in recs)
     gates["unique_identities"] = len({(r.trace, r.epoch) for r in recs}) == len(recs) == 4000
     gates["all_finite"] = all(np.isfinite(list(r.values.values())).all() for r in recs)
+    if a.driver_manifests:
+        fits, inputs = [], []
+        import gzip
+
+        for m in a.driver_manifests:
+            raw = gzip.decompress(m.read_bytes()) if m.suffix == ".gz" else m.read_bytes()
+            body = json.loads(raw)
+            fits.extend(body["temperature_fits"])
+            inputs.extend(body["inputs"])
+        gates["fits_total"] = len(fits)
+        gates["fits_not_converged"] = sum(1 for f in fits if not f["converged"])
+        gates["fits_degenerate"] = sorted(f["name"] for f in fits if f["degenerate"])
+        nonconv = sorted(f["name"] for f in fits if not f["converged"])
+        gates["fits_not_converged_names"] = nonconv
+        impact_ok = gates["fits_not_converged"] == 0
+        if a.e9_impact is not None and not impact_ok:
+            imp = json.loads(a.e9_impact.read_text())
+            gates["e9_impact"] = {k: imp[k] for k in ("n_not_converged_strict_e9", "max_abs_grad_at_fit",
+                                                     "max_beta_rel_diff", "max_metric_rel_change",
+                                                     "max_abs_rho_change")}
+            impact_ok = (sorted(r["name"] for r in imp["rows"]) == nonconv
+                         and imp["max_abs_rho_change"] == 0.0)
+        gates["fit_gate_pass"] = bool(impact_ok and len(fits) == 4000)
+        if a.manifest is not None:
+            man = {r["path"].split("/")[-1]: r["sha256"] for r in json.loads(a.manifest.read_text())["records"]}
+            files = [i["file"] for i in inputs]
+            gates["inputs_gate_pass"] = (len(files) == len(set(files)) == 4000 and set(files) == set(man)
+                                         and all(man[i["file"]] == i["source_sha256"] for i in inputs))
+    if a.equivalence is not None:
+        eq = json.loads(a.equivalence.read_text())
+        gates["equivalence_gate_pass"] = all(
+            v["max_metric_abs_diff"] == 0.0 and v["max_rho_abs_diff"] == 0.0 and v["kept_flags_equal"]
+            and v["inputs_sha256_equal"] for v in eq.values())
     gates["not_run_need_logits"] = [
         "C5 identity at m = n (ConfCEcorr vs mean confidence loss)",
         "scale check n*ConfCEcorr(qua,2000) ~ mean confidence loss",
@@ -98,12 +138,17 @@ def main(argv=None) -> int:
         w.writeheader()
         w.writerows(rows)
     body = {"input": file_hashes(a.metrics), "e14_gates": gates,
-            "e15_note": "exploratory; not part of the Table 1 comparison; E15 unresolved"}
+            "e15_note": "E15 (approved 2026-12-12): exploratory; not part of the Table 1 verdict"}
+    (a.out / "e14_gates.json").write_text(json.dumps(body, indent=2) + "\n")
+    gate_keys = [k for k in gates if k.endswith("_pass") or k in ("all_n_equal_5000", "unique_identities", "all_finite")]
+    gates["all_gates_pass"] = all(bool(gates[k]) for k in gate_keys)
+    gates["gates_evaluated"] = gate_keys
+    body["e14_gates"] = gates
     (a.out / "e14_gates.json").write_text(json.dumps(body, indent=2) + "\n")
     print(json.dumps(gates, indent=1))
     for r in rows:
         print(f"{r['a']:22s} {r['b']:22s} rho={r['rho']:+.3f} partial|err={r['partial_rho_given_err']:+.3f}")
-    return 0
+    return 0 if gates["all_gates_pass"] else 1
 
 
 if __name__ == "__main__":

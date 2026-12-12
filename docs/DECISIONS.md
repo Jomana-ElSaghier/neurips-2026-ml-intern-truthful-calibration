@@ -3,7 +3,10 @@
 **Paper:** arXiv:2510.06388v2, *Truthful Calibration Errors for Multi-Class Prediction*.
 **Repository:** `Jomana-ElSaghier/neurips-2026-ml-intern-truthful-calibration`, default branch `main`.
 **Approved:** E1-E10 on 2026-12-10 (Stage 5 authorisation). E11-E12 on 2026-12-12 (Stage 10
-authorisation). E13-E16 remain open.
+authorisation). E13-E16 on 2026-12-12 by the auditor under the owner's written authorisation to
+finalise all decisions. **No decision is open.** Full final record with evidence, alternatives and
+impact: `results/final/methodology_decisions.md`. Digest of E1-E16: `e16c4607...`; the E1-E12
+subset still hashes to `e456be51...`.
 
 Status labels: **[Paper]** stated in v2 at the cited page; **[Inf]** strong inference, not written in the paper; **[Assume]** chosen by the team.
 
@@ -47,27 +50,17 @@ quantity and the correlated `err` column cannot disagree; `manifest.json` marks 
 Filtering on the **test** split is mildly optimistic; that choice is recorded separately as
 `A-WARMUP-SPLIT` so it can be swapped for a validation-split arm without touching E12.
 
-## E13-E16 dossiers (Stage 10, proposals awaiting approval)
+## E13-E16 (approved 2026-12-12, project conventions)
 
-`results/final/methodology_decisions.md` holds the evidence and a proposed default for each:
-E13 (paper's ± = "1.96 standard deviations", p22; procedure not identifiable; proposal: trace-cluster
-bootstrap primary + checkpoint-iid bootstrap as paper-comparable), E14 (gate set), E15 (two
-exploratory analyses), E16 (post-hoc success rule). None is approved; nothing in `src/` changes until
-the user approves.
+| ID | Decision | Status |
+|---|---|---|
+| E13 | ± = 1.96 x SD of a **trace-cluster bootstrap** of the pooled Spearman (B=2000, seed 20261212, one generator per row; `src/uncertainty.py`); checkpoint-iid bootstrap is the paper-comparable sensitivity. The paper says only "1.96 standard deviations" (p22); its procedure is not recoverable | [Assume] |
+| E14 | validation gates: real-data contract; digest; 4,000 unique inputs with manifest sha256; C3 identity (rel 1e-9); C7 bounds (0 violations); temperature fits: strict-E9 misses counted and re-scored at the Brent root with no rho change (set after observing 31 misses: post hoc); CLI == streaming (max diff 0.0). `experiments/e14_e15_diagnostics.py` exits 1 on failure | [Assume] |
+| E15 | secondary analyses: C3 identity, partial Spearman given err; exploratory, outside the verdict | [Assume] |
+| E16 | row PASS iff \|delta\| <= sqrt(pm_paper^2 + pm_E13^2); table reproduced iff >= 20/24; strict and rounding-aware counts reported (post hoc) | [Assume] |
 
-## Explicitly not implemented
-
-- **E13, the +/- uncertainty procedure.** Not approved, not guessed. There is no `--pm` flag and no computed interval. `manifest.json` records `uncertainty: null` and `contains_uncertainty: false`; the only +/- in any output is the paper's printed value, in `correlations.csv` column `paper_pm`.
-- **E14/E15/E16** (validation-gate thresholds, secondary analyses, success criteria) have no defaults.
-
-## Still open (do not implement as if known)
-
-| ID | Question |
-|---|---|
-| E13 | +/- method and resampling unit |
-| E14 | validation gates (implemented as tests; acceptance thresholds pending) |
-| E15 | secondary analyses |
-| E16 | success / falsification thresholds |
+The evaluation drivers still write point estimates (`uncertainty: null` in their manifests);
+E13 intervals are computed from their `metrics.csv` by `experiments/final_analysis.py`.
 
 ## Real-data contract and exit codes (Stage 6)
 
@@ -77,7 +70,7 @@ else is rejected before evaluation. Exit codes: `0` ok, `2` unresolved decision
 or approved-decision drift, `3` missing or malformed checkpoints, `4` a metric,
 temperature fit, correlation or report could not be computed.
 
-`src/protocol.py` stores the SHA-256 of the approved E1-E12 texts as a literal
+`src/protocol.py` stores the SHA-256 of the approved E1-E16 texts as a literal
 (`DECISIONS_SHA256`). Editing an approved decision fails `verify_decisions()`
 until the literal is updated in the same reviewed change.
 

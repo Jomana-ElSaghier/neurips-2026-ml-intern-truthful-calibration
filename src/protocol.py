@@ -2,7 +2,10 @@
 
 This module is deliberately opinionated: the paper leaves E11-E16 unresolved
 (Stage 2, section E) and this project does not fill them in silently. E11 and
-E12 now carry approved team conventions (below); E13-E16 remain open. Anything
+E12 were approved as team conventions on 2026-12-12 (Stage 10); E13-E16 were
+approved the same day under the owner's authorisation, again as project
+conventions (results/final/methodology_decisions.md). None of E11-E16 is
+attributed to the authors. Anything
 that depends on an unresolved decision raises `UnresolvedDecision` unless the
 caller supplies a value explicitly and the value is recorded in the manifest.
 
@@ -41,6 +44,7 @@ __all__ = [
     "warmup_drop_first",
     "warmup_err_threshold",
     "WARMUP_THRESHOLD",
+    "UNCERTAINTY_METHODS",
     "DEFAULT_WARMUP_SPEC",
     "warmup_from_spec",
     "assert_bin_kind",
@@ -162,10 +166,32 @@ DECISION_STATUS: dict[str, tuple[str, str]] = {
         "warm-up: drop checkpoints with test classification error above 0.6 "
         "(team convention; paper states no threshold)",
     ),
-    "E13": ("unresolved", "uncertainty procedure"),
-    "E14": ("unresolved", "validation gates on real data"),
-    "E15": ("unresolved", "controlled secondary analyses"),
-    "E16": ("unresolved", "success/falsification thresholds"),
+    "E13": (
+        "approved",
+        "uncertainty: 1.96 x SD of a trace-cluster bootstrap of the pooled Spearman "
+        "(B=2000, seed 20261212, per-row generator) is primary; the checkpoint-iid "
+        "bootstrap is the paper-comparable sensitivity (project convention; the "
+        "authors' procedure is not recoverable)",
+    ),
+    "E14": (
+        "approved",
+        "validation gates: real-data contract; decision digest; 4,000 unique inputs "
+        "whose sha256 equal logits_manifest_v3; C3 identity (rel 1e-9); C7 bounds (0 "
+        "violations); temperature fits: strict-E9 non-convergences (|f'| > 1e-8) counted "
+        "and re-scored at the Brent root with no change in any rho, degenerate fits "
+        "listed; CLI == streaming driver (max diff 0.0)",
+    ),
+    "E15": (
+        "approved",
+        "secondary analyses: C3 identity check and partial Spearman given err, "
+        "exploratory and outside the verdict",
+    ),
+    "E16": (
+        "approved",
+        "success rule (post hoc): row consistent iff |delta| <= sqrt(pm_paper^2 + "
+        "pm_E13^2); table reproduced iff >= 20/24 rows consistent; strict "
+        "within-printed-pm count reported alongside",
+    ),
 }
 
 APPROVED_DECISIONS: dict[str, str] = {
@@ -182,12 +208,19 @@ def decisions_fingerprint() -> str:
     ).hexdigest()
 
 
-#: SHA-256 of APPROVED_DECISIONS as approved on 2026-12-12 (E1-E12), stored as a
+#: E1-E12 alone (2026-12-12, before E13-E16) hashed to e456be51...; that subset is
+#: unchanged, and E1_E12_SHA256 below keeps it checkable.
+#: SHA-256 of APPROVED_DECISIONS as approved on 2026-12-12 (E1-E16), stored as a
 #: literal (B5). Computing it at import time would make `verify_decisions`
-#: compare the registry with itself, so a source edit to E1-E12 would never be
+#: compare the registry with itself, so a source edit to E1-E16 would never be
 #: detected. Changing an approved decision therefore requires changing this
 #: literal in the same, reviewed commit.
-DECISIONS_SHA256 = "e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4"
+DECISIONS_SHA256 = "e16c4607b9697982bab4cddc93183c9d38678c8fb9167a31ccfff8e07c6843c8"
+
+E1_E12_SHA256 = "e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4"
+
+#: Approved E13 methods; the first is primary (see src/uncertainty.py).
+UNCERTAINTY_METHODS: tuple[str, ...] = ("trace_cluster_bootstrap", "checkpoint_bootstrap")
 
 #: The approved E12 warm-up threshold on test-split classification error.
 #: Team-chosen: the paper gives the mechanism but no value (Appendix F, p22).
@@ -198,7 +231,7 @@ def verify_decisions() -> str:
     digest = decisions_fingerprint()
     if digest != DECISIONS_SHA256:
         raise ProtocolDrift(
-            "E1-E12 changed since approval: the approved decision set no longer "
+            "E1-E16 changed since approval: the approved decision set no longer "
             f"matches {DECISIONS_SHA256[:12]}... (found {digest[:12]}...)"
         )
     return digest
@@ -329,7 +362,7 @@ def warmup_from_spec(spec: str) -> WarmupPolicy:
 class ProtocolConfig:
     aggregation: str = "pooled"
     warmup: WarmupPolicy | None = field(default_factory=warmup_err_threshold)
-    uncertainty: str | None = None
+    uncertainty: str | None = "trace_cluster_bootstrap"
     tie_policy: str = "seeded_uniform"
     seed: int = 0
     bin_counts: tuple[int, ...] = PAPER["bin_counts"]
@@ -373,15 +406,23 @@ class ProtocolConfig:
             raise UnresolvedDecision(
                 f"warm-up kind {self.warmup.kind!r} is not reviewed (E12)"
             )
-        if self.uncertainty is not None:
+        if self.uncertainty is not None and self.uncertainty not in UNCERTAINTY_METHODS:
             raise UnresolvedDecision(
-                f"uncertainty {self.uncertainty!r} is not implementable: E13 is "
-                "unresolved and no interval may be reported as the paper's"
+                f"uncertainty {self.uncertainty!r} is not an approved E13 method "
+                f"{UNCERTAINTY_METHODS}"
             )
 
     def assert_uncertainty_disabled(self) -> None:
+        """For the evaluation drivers, which write point estimates only.
+
+        E13 intervals are computed from their metrics.csv by
+        experiments/final_analysis.py (src/uncertainty.py).
+        """
         if self.uncertainty is not None:
-            raise UnresolvedDecision("uncertainty must remain None (E13)")
+            raise UnresolvedDecision(
+                "the evaluation drivers report point estimates; pass uncertainty=None "
+                "and compute E13 intervals with experiments/final_analysis.py"
+            )
 
     def describe(self) -> dict:
         return {
@@ -631,24 +672,27 @@ ASSUMPTIONS: tuple[dict, ...] = (
         ),
     },
     {
-        "id": "U-UNCERTAINTY",
-        "status": "unresolved",
-        "text": "the +/- procedure is not described (E13)",
+        "id": "E13",
+        "status": "approved",
+        "text": (
+            "uncertainty = 1.96 x SD of a trace-cluster bootstrap (approved 2026-12-12; "
+            "project convention, the paper's procedure is not recoverable)"
+        ),
     },
     {
-        "id": "U-VALIDATION-GATES",
-        "status": "unresolved",
-        "text": "gates on real data (E14)",
+        "id": "E14",
+        "status": "approved",
+        "text": "validation gates and their thresholds (approved 2026-12-12)",
     },
     {
-        "id": "U-SECONDARY",
-        "status": "unresolved",
-        "text": "controlled secondary analyses (E15)",
+        "id": "E15",
+        "status": "approved",
+        "text": "two exploratory secondary analyses, outside the verdict (approved 2026-12-12)",
     },
     {
-        "id": "U-THRESHOLDS",
-        "status": "unresolved",
-        "text": "success/falsification thresholds (E16)",
+        "id": "E16",
+        "status": "approved",
+        "text": "post-hoc success rule (approved 2026-12-12)",
     },
     {
         "id": "U-XAXIS",
@@ -693,5 +737,12 @@ def verify_assumptions() -> None:
             + ", ".join(f"{e} ({_OPEN_QUESTION_IDS.get(e, '?')})" for e in missing)
         )
     approved_ids = {a["id"] for a in ASSUMPTIONS if a["status"] == "approved"}
-    if not {"E11", "E12"} <= approved_ids:
-        raise ProtocolDrift("an approved E11/E12 entry is missing from the registry")
+    needed = {e for e in ("E11", "E12", "E13", "E14", "E15", "E16") if e in APPROVED_DECISIONS}
+    if not needed <= approved_ids:
+        raise ProtocolDrift(
+            "an approved E11-E16 entry is missing from the registry: "
+            + ", ".join(sorted(needed - approved_ids, key=lambda e: int(e[1:])))
+        )
+    stale = {_OPEN_QUESTION_IDS[e] for e in APPROVED_DECISIONS if e in _OPEN_QUESTION_IDS} & open_ids
+    if stale:
+        raise ProtocolDrift(f"approved decisions still listed as open questions: {sorted(stale)}")

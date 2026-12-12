@@ -16,9 +16,10 @@ Guarantees
   printed at the precision the paper used; reproduced cells use 17 significant
   digits. Printing a transcribed 0.9 as 0.90000000000000002 would imply
   precision the paper never reported.
-* No uncertainty column is written. Stage 2 left the paper's +/- procedure
-  unresolved (E13), so the manifest records `contains_uncertainty: false` and
-  the only +/- in the output is the paper's own, under `paper_pm`.
+* No uncertainty column is written by a driver run: the manifest records
+  `contains_uncertainty: false` and the only +/- in that output is the paper's
+  own, under `paper_pm`. The approved E13 interval (trace-cluster bootstrap,
+  src/uncertainty.py) is added later by experiments/final_analysis.py.
 """
 
 from __future__ import annotations

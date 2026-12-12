@@ -152,6 +152,7 @@ def main(argv=None) -> int:
         cfg = protocol.ProtocolConfig(
             aggregation=a.aggregation, warmup=warmup,
             tie_policy=a.tie_policy, seed=a.seed,
+            uncertainty=None,  # point estimates here; E13 intervals: experiments/final_analysis.py
         )
         cfg.validate_values()
         cfg.assert_uncertainty_disabled()
@@ -188,7 +189,7 @@ def main(argv=None) -> int:
             "unresolved_decisions": sorted(protocol.UNRESOLVED_DECISIONS),
             "uncertainty": None,
             "notes": [
-                "no confidence interval is reported: E13 is unresolved",
+                "point estimates only: E13 intervals (trace-cluster bootstrap) are computed from metrics.csv by experiments/final_analysis.py",
                 "paper rho and reproduced rho are separate columns in correlations.csv",
                 "streaming driver: identical evaluation code to reproduce_table1.py, one checkpoint resident",
             ],

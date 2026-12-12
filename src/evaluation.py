@@ -22,8 +22,8 @@ E11  Checkpoint aggregation. `correlate` has no default: the caller names
      "pooled" or "per_trace_mean". The paper states neither (Stage 2, E11).
      `per_trace_mean` reports every trace it skips (Stage 6, B4).
 E12  Warm-up filtering. This module does not filter. Records keep `trace` and
-     `epoch` so the caller can apply an explicit policy; no rule is assumed.
-E13  Uncertainty. No interval is produced anywhere in this module.
+     `epoch` so the caller applies the approved policy (protocol.WarmupPolicy).
+E13  Uncertainty. No interval is produced in this module; see src/uncertainty.py.
 """
 
 from __future__ import annotations

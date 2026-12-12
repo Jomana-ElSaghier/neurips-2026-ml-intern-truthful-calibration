@@ -49,7 +49,13 @@ def test_final_analysis_runs_and_arms_are_row_filters(tmp_path):
         assert float(row["rho"]) == E.correlate(kept, a, b, aggregation="pooled").rho
     man = json.loads((out / "analysis_manifest.json").read_text())
     assert man["primary_protocol"]["warmup"]["max_err"] == 0.6
-    assert man["uncertainty_in_primary_table"] is None
+    assert man["uncertainty_in_primary_table"]["method"] == "trace_cluster_bootstrap"
+    assert man["unresolved_decisions"] == []
+    verdict = json.loads((out / "e16_verdict.json").read_text())
+    assert verdict["quantitative_verdict"] in ("REPRODUCED", "NOT REPRODUCED")
+    with open(out / "table1_comparison.csv") as fh:
+        rows = list(csv.DictReader(fh))
+    assert sum(r["e16_row_status"] == "PASS" for r in rows) == verdict["rows_consistent"]
     assert man["decisions_sha256"] == P.DECISIONS_SHA256
 
 

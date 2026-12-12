@@ -1,7 +1,7 @@
 schema_version: 2
 source: "arXiv:2510.06388v2, Table 1, p.22, within-model column"
 pool: within_model_mobilenetv3_small_100
-uncertainty: not_implemented   # E13 unresolved; paper_pm is the paper's printed value
+uncertainty: e13_trace_cluster_bootstrap   # ours (results/final/table1_comparison.csv); paper_pm is the paper's printed value
 # All 24 within-model rows, in the paper's order. Must equal src/protocol.py
 # TABLE1_WITHIN (enforced by tests/test_config_consistency.py). No code reads
 # this file; it is a human-readable mirror.

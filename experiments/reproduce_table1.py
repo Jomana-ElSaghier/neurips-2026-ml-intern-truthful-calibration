@@ -53,7 +53,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description="Evaluate Table 1 (within-model) from existing checkpoints.",
         epilog="E11/E12 approved 2026-12-12 (pooled; err <= 0.6 warm-up, team conventions). "
-               "E13 is unresolved: no confidence interval is produced.",
+               "E1-E16 approved 2026-12-12. This driver writes point estimates; E13 "
+               "intervals come from experiments/final_analysis.py.",
     )
     p.add_argument("--logits-dir", type=Path, default=None,
                    help="directory of '<trace>__epoch<N>.npz' checkpoints")
@@ -204,7 +205,8 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
     ]
 
     cfg = protocol.ProtocolConfig(
-        aggregation=aggregation, warmup=warmup, tie_policy=tie_policy, seed=seed
+        aggregation=aggregation, warmup=warmup, tie_policy=tie_policy, seed=seed,
+        uncertainty=None,  # point estimates here; E13 intervals: experiments/final_analysis.py
     )
     cfg.validate_values()
     cfg.assert_uncertainty_disabled()
@@ -242,7 +244,7 @@ def run(logits_dir, out_dir, *, aggregation, warmup, expect_classes, expect_val,
         "unresolved_decisions": sorted(protocol.UNRESOLVED_DECISIONS),
         "uncertainty": None,
         "notes": [
-            "no confidence interval is reported: E13 is unresolved",
+            "point estimates only: E13 intervals (trace-cluster bootstrap) are computed from metrics.csv by experiments/final_analysis.py",
             "paper rho and reproduced rho are separate columns in correlations.csv",
         ],
     }

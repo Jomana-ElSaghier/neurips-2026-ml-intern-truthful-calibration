@@ -45,10 +45,27 @@ def test_decision_status_covers_e1_to_e16():
     assert set(P.DECISION_STATUS) == {f"E{i}" for i in range(1, 17)}
     approved = {k for k, v in P.DECISION_STATUS.items() if v[0] == "approved"}
     unresolved = {k for k, v in P.DECISION_STATUS.items() if v[0] == "unresolved"}
-    # E1-E10 approved 2026-12-10; E11 (pooled) and E12 (err <= 0.6) approved
-    # 2026-12-12 as team conventions. E13-E16 stay open.
-    assert approved == {f"E{i}" for i in range(1, 13)}
-    assert unresolved == {f"E{i}" for i in range(13, 17)}
+    # E1-E10 approved 2026-12-10; E11 (pooled), E12 (err <= 0.6) and E13-E16
+    # approved 2026-12-12 as project conventions (owner's authorisation).
+    assert approved == {f"E{i}" for i in range(1, 17)}
+    assert unresolved == set()
+
+
+def test_e1_e12_subset_is_unchanged_by_the_e13_e16_approval():
+    import hashlib
+
+    sub = {k: v for k, v in P.APPROVED_DECISIONS.items() if int(k[1:]) <= 12}
+    digest = hashlib.sha256(json.dumps(sub, sort_keys=True).encode()).hexdigest()
+    assert digest == P.E1_E12_SHA256 == "e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4"
+
+
+@pytest.mark.parametrize("e_id,needle", [("E13", "trace-cluster bootstrap"),
+                                         ("E14", "C3 identity"),
+                                         ("E15", "partial Spearman"),
+                                         ("E16", "post hoc")])
+def test_e13_e16_texts_name_the_approved_choice(e_id, needle):
+    status, text = P.DECISION_STATUS[e_id]
+    assert status == "approved" and needle in text
 
 
 # --- guards -----------------------------------------------------------------
@@ -88,7 +105,7 @@ def test_default_config_carries_the_approved_e11_e12_values():
     assert cfg.aggregation == "pooled"
     assert cfg.warmup.kind == "err_threshold"
     assert cfg.warmup.max_err == P.WARMUP_THRESHOLD == 0.6
-    assert cfg.uncertainty is None
+    assert cfg.uncertainty == "trace_cluster_bootstrap" == P.UNCERTAINTY_METHODS[0]
     assert cfg.warmup.keep_record(0.60) and cfg.warmup.keep_record(0.59)
     assert not cfg.warmup.keep_record(0.61)
     assert P.warmup_none().keep_record(0.99)
@@ -119,7 +136,7 @@ def test_config_describe_roundtrips_through_json():
     desc = json.loads(json.dumps(cfg.describe()))
     assert desc["aggregation"] == "pooled"
     assert desc["warmup"]["drop_first"] == 3
-    assert desc["uncertainty"] is None
+    assert desc["uncertainty"] == "trace_cluster_bootstrap"
 
 
 # --- warm-up policies -------------------------------------------------------
@@ -143,7 +160,7 @@ def test_warmup_drop_first_rejects_negative():
         P.warmup_drop_first(-1)
 
 
-# --- E1-E12 drift detection --------------------------------------------------
+# --- E1-E16 drift detection --------------------------------------------------
 
 
 def test_decisions_fingerprint_matches_its_literal():
@@ -155,16 +172,16 @@ def test_verify_decisions_detects_an_edited_decision(monkeypatch):
     mutated = dict(P.APPROVED_DECISIONS)
     mutated["E10"] = "LinECE is the sum of per-sample norms"  # the Stage 1 error
     monkeypatch.setattr(P, "APPROVED_DECISIONS", mutated, raising=False)
-    with pytest.raises(P.ProtocolDrift, match="E1-E12 changed"):
+    with pytest.raises(P.ProtocolDrift, match="E1-E16 changed"):
         P.verify_decisions()
 
 
-@pytest.mark.parametrize("e_id", ["E11", "E12"])
+@pytest.mark.parametrize("e_id", ["E11", "E12", "E13", "E14", "E15", "E16"])
 def test_verify_decisions_detects_an_edited_e11_or_e12(monkeypatch, e_id):
     mutated = dict(P.APPROVED_DECISIONS)
     mutated[e_id] = mutated[e_id] + " (edited)"
     monkeypatch.setattr(P, "APPROVED_DECISIONS", mutated, raising=False)
-    with pytest.raises(P.ProtocolDrift, match="E1-E12 changed"):
+    with pytest.raises(P.ProtocolDrift, match="E1-E16 changed"):
         P.verify_decisions()
 
 
@@ -294,27 +311,32 @@ def test_validate_records_rejects_empty_pool():
         P.validate_records([])
 
 
-# --- uncertainty stays disabled ----------------------------------------------
+# --- E13 uncertainty: only approved methods; drivers write point estimates ---
 
 
-def test_uncertainty_cannot_be_configured():
+def test_unapproved_uncertainty_method_is_refused():
     cfg = P.ProtocolConfig(aggregation="pooled", uncertainty="bootstrap")
     with pytest.raises(P.UnresolvedDecision, match="E13"):
         cfg.validate_values()
-    with pytest.raises(P.UnresolvedDecision, match="must remain None"):
-        cfg.assert_uncertainty_disabled()
 
 
-def test_default_config_asserts_uncertainty_disabled():
-    cfg = P.ProtocolConfig(aggregation="pooled")
-    cfg.validate_values()
+@pytest.mark.parametrize("method", ["trace_cluster_bootstrap", "checkpoint_bootstrap", None])
+def test_approved_uncertainty_methods_validate(method):
+    P.ProtocolConfig(aggregation="pooled", uncertainty=method).validate_values()
+
+
+def test_drivers_must_pass_uncertainty_none():
+    with pytest.raises(P.UnresolvedDecision, match="point estimates"):
+        P.ProtocolConfig().assert_uncertainty_disabled()
+    cfg = P.ProtocolConfig(aggregation="pooled", uncertainty=None)
     cfg.assert_uncertainty_disabled()
     assert cfg.describe()["uncertainty"] is None
 
 
 def test_require_treats_missing_uncertainty_as_unresolved():
+    P.ProtocolConfig().require("uncertainty")
     with pytest.raises(P.UnresolvedDecision, match="E13"):
-        P.ProtocolConfig().require("uncertainty")
+        P.ProtocolConfig(uncertainty=None).require("uncertainty")
 
 
 # --- assumption registry -----------------------------------------------------
@@ -331,30 +353,18 @@ def test_assumption_registry_is_well_formed_and_json_safe():
 
 def test_assumptions_pin_the_known_unknowns():
     unresolved = {r["id"] for r in P.ASSUMPTIONS if r["status"] == "unresolved"}
-    for e_id in (
-        "U-UNCERTAINTY",
-        "U-VALIDATION-GATES",
-        "U-SECONDARY",
-        "U-THRESHOLDS",
-    ):
-        assert e_id in unresolved
-    # The E1-E16 gate and the assumption registry must agree on what is open.
-    # U-POOLING / U-WARMUP closed when E11/E12 were approved (2026-12-12).
-    assert unresolved == {
-        "U-UNCERTAINTY",
-        "U-VALIDATION-GATES",
-        "U-SECONDARY",
-        "U-THRESHOLDS",
-        "U-XAXIS",
-        "U-POOL-COMPOSITION",
-    }
+    # E1-E16 are all approved; the only open items are Stage 2 questions that
+    # are not E-decisions (figure x-axis, pool composition).
+    assert unresolved == {"U-XAXIS", "U-POOL-COMPOSITION"}
 
 
-def test_e11_e12_are_approved_entries_not_open_questions():
+def test_e11_to_e16_are_approved_entries_not_open_questions():
     by_id = {r["id"]: r for r in P.ASSUMPTIONS}
-    assert by_id["E11"]["status"] == "approved"
-    assert by_id["E12"]["status"] == "approved"
-    assert "U-POOLING" not in by_id and "U-WARMUP" not in by_id
+    for e_id in ("E11", "E12", "E13", "E14", "E15", "E16"):
+        assert by_id[e_id]["status"] == "approved"
+    for u_id in ("U-POOLING", "U-WARMUP", "U-UNCERTAINTY", "U-VALIDATION-GATES",
+                 "U-SECONDARY", "U-THRESHOLDS"):
+        assert u_id not in by_id
 
 
 def test_assumption_records_are_copies():
@@ -381,17 +391,30 @@ def test_verify_assumptions_detects_duplicate_ids(monkeypatch):
         ("U-THRESHOLDS", "E16"),
     ],
 )
-def test_verify_assumptions_detects_a_missing_open_question(monkeypatch, u_id, e_id):
-    broken = tuple(a for a in P.ASSUMPTIONS if a["id"] != u_id)
-    monkeypatch.setattr(P, "ASSUMPTIONS", broken)
+def test_verify_assumptions_detects_a_reopened_decision_without_its_question(monkeypatch, u_id, e_id):
+    # If a decision is ever set back to unresolved, its open question must be
+    # registered too; the gate and the registry may not disagree.
+    monkeypatch.setattr(P, "UNRESOLVED_DECISIONS", {e_id: "reopened"})
     with pytest.raises(P.ProtocolDrift, match=f"E13-E16.*{e_id}"):
+        P.verify_assumptions()
+    fixed = P.ASSUMPTIONS + ({"id": u_id, "status": "unresolved", "text": "reopened"},)
+    monkeypatch.setattr(P, "ASSUMPTIONS", fixed)
+    with pytest.raises(P.ProtocolDrift, match="still listed as open"):
+        P.verify_assumptions()  # it is also still approved in APPROVED_DECISIONS
+
+
+@pytest.mark.parametrize("e_id", ["E11", "E12", "E13", "E14", "E15", "E16"])
+def test_verify_assumptions_detects_a_missing_approved_entry(monkeypatch, e_id):
+    broken = tuple(a for a in P.ASSUMPTIONS if a["id"] != e_id)
+    monkeypatch.setattr(P, "ASSUMPTIONS", broken)
+    with pytest.raises(P.ProtocolDrift, match=f"E11-E16.*{e_id}"):
         P.verify_assumptions()
 
 
-def test_verify_assumptions_detects_a_missing_approved_e11_e12(monkeypatch):
-    broken = tuple(a for a in P.ASSUMPTIONS if a["id"] != "E12")
-    monkeypatch.setattr(P, "ASSUMPTIONS", broken)
-    with pytest.raises(P.ProtocolDrift, match="E11/E12"):
+def test_verify_assumptions_detects_an_approved_decision_listed_as_open(monkeypatch):
+    stale = P.ASSUMPTIONS + ({"id": "U-THRESHOLDS", "status": "unresolved", "text": "stale"},)
+    monkeypatch.setattr(P, "ASSUMPTIONS", stale)
+    with pytest.raises(P.ProtocolDrift, match="still listed as open"):
         P.verify_assumptions()
 
 

@@ -104,7 +104,8 @@ def test_bad_warmup_is_a_protocol_error(tmp_path, capsys):
 
 
 def test_uncertainty_cannot_be_enabled(tmp_path):
-    # E13: the CLI has no flag for it, and the config refuses a value.
+    # E13: the driver writes point estimates only; intervals come from
+    # experiments/final_analysis.py, so the CLI has no flag for them.
     parser = rt.build_parser()
     with pytest.raises(SystemExit):
         parser.parse_args(["--aggregation", "pooled", "--uncertainty", "bootstrap"])
@@ -124,12 +125,12 @@ def test_manifest_records_mode_decisions_and_gaps(self_check):
     assert body["decisions"]["E11"] == "approved"
     assert body["decisions"]["E12"] == "approved"
     assert body["decisions"]["E1"] == "approved"
-    assert body["decisions"]["E13"] == "unresolved"
-    assert body["unresolved_decisions"] == ["E13", "E14", "E15", "E16"]
+    assert body["decisions"]["E13"] == "approved"
+    assert body["unresolved_decisions"] == []
     assert body["fit_settings"]["fitted_on"] == "validation logits only"
     ids = {a["id"] for a in body["assumptions"]}
-    assert {"E11", "E12", "A-POOLING-LABEL", "A-WARMUP-SPLIT", "U-UNCERTAINTY"} <= ids
-    assert not {"U-POOLING", "U-WARMUP"} & ids
+    assert {"E11", "E12", "E13", "E14", "E15", "E16", "A-POOLING-LABEL", "A-WARMUP-SPLIT"} <= ids
+    assert not {"U-POOLING", "U-WARMUP", "U-UNCERTAINTY", "U-THRESHOLDS"} & ids
     # The CLI default is the approved E12 arm.
     assert body["protocol_metadata"]["warmup"]["kind"] == "err_threshold"
     assert body["protocol_metadata"]["warmup"]["max_err"] == 0.6

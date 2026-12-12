@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src import evaluation, protocol  # noqa: E402
+from src import evaluation, protocol, uncertainty  # noqa: E402
 
 #: git blob id (HF tree API) and size of the published Stage 8 per-checkpoint file.
 EXPECTED_BLOB = "153b053a5f0c40643978f5524c63f186f342b31a"
@@ -55,8 +55,8 @@ TABLE1_CROSS_PM = [
     (0.873, 0.008), (0.910, 0.006), (0.907, 0.006), (0.997, 0.000),
 ]
 
-BOOT_SEED = 20261212
-N_BOOT = 2000
+BOOT_SEED = uncertainty.BOOT_SEED
+N_BOOT = uncertainty.N_BOOT
 
 
 # --------------------------------------------------------------------------- io
@@ -161,26 +161,18 @@ def _spearman_fast(x, y):
     return float(np.corrcoef(rx, ry)[0, 1])
 
 
-def bootstrap_sd(recs, a, b, *, cluster: bool, rng, n_boot=N_BOOT):
+def bootstrap_sd(recs, a, b, *, cluster: bool, row_index: int, n_boot=N_BOOT):
+    """E13 bootstrap via the pinned src/uncertainty.py (per-row seeded generator)."""
     x = np.array([evaluation.record_value(r, a) for r in recs])
     y = np.array([evaluation.record_value(r, b) for r in recs])
-    if not cluster:
-        n = len(x)
-        stats = [
-            _spearman_fast(x[i], y[i]) for i in (rng.integers(0, n, n) for _ in range(n_boot))
-        ]
-    else:
-        groups: dict[str, list[int]] = {}
-        for i, r in enumerate(recs):
-            groups.setdefault(r.trace, []).append(i)
-        idx = [np.array(v) for _, v in sorted(groups.items())]
-        g = len(idx)
-        stats = []
-        for _ in range(n_boot):
-            pick = rng.integers(0, g, g)
-            sel = np.concatenate([idx[k] for k in pick])
-            stats.append(_spearman_fast(x[sel], y[sel]))
-    return float(np.std(stats, ddof=1))
+    t = np.array([r.trace for r in recs])
+    sd = uncertainty.bootstrap_sd(
+        x, y, t, method="trace_cluster_bootstrap" if cluster else "checkpoint_bootstrap",
+        n_boot=n_boot, seed=BOOT_SEED, row_index=row_index,
+    )
+    if not np.isfinite(sd):
+        raise SystemExit(f"non-finite bootstrap SD for {a} vs {b}")
+    return sd
 
 
 def per_trace_sd(recs, a, b):
@@ -263,7 +255,6 @@ def main(argv=None) -> int:
     _write_csv(out / "arms_summary.csv", summaries)
 
     # ---------------------------------------------------------------- E13
-    rng = np.random.default_rng(BOOT_SEED)
     prim_recs = arm_filter(recs, primary.warmup)
     n_prim = len(prim_recs)
     within = [protocol.TABLE1_WITHIN[p] for p in protocol.TABLE1_PAIRS]
@@ -291,10 +282,10 @@ def main(argv=None) -> int:
     _write_csv(out / "e13_implied_n.csv", implied_rows)
 
     cand_rows = []
-    for (a, b), (r_p, pm_p), rho in zip(protocol.TABLE1_PAIRS, within,
-                                         arm_rhos["primary_pooled_err0.60"]):
-        boot_ck = bootstrap_sd(prim_recs, a, b, cluster=False, rng=rng, n_boot=args.n_boot)
-        boot_cl = bootstrap_sd(prim_recs, a, b, cluster=True, rng=rng, n_boot=args.n_boot)
+    for k, ((a, b), (r_p, pm_p), rho) in enumerate(zip(protocol.TABLE1_PAIRS, within,
+                                                        arm_rhos["primary_pooled_err0.60"])):
+        boot_ck = bootstrap_sd(prim_recs, a, b, cluster=False, row_index=k, n_boot=args.n_boot)
+        boot_cl = bootstrap_sd(prim_recs, a, b, cluster=True, row_index=k, n_boot=args.n_boot)
         sd_tr, n_tr = per_trace_sd(prim_recs, a, b)
         cand_rows.append({
             "a": a, "b": b, "paper_rho": r_p, "paper_pm": pm_p, "our_rho": rho, "n": n_prim,
@@ -365,12 +356,18 @@ def main(argv=None) -> int:
             "row": i + 1, "family": _family(a, b), "a": a, "b": b,
             "paper_rho": r_p, "paper_pm": pm_p,
             "ours_rho": round(ours, 6), "signed_delta": round(d, 6), "abs_delta": round(abs(d), 6),
+            # relative difference only where the paper value is not near zero
+            "rel_delta_pct": round(100 * abs(d) / abs(r_p), 1) if abs(r_p) >= 0.1 else "",
             "within_paper_pm": abs(d) <= pm_p + 1e-12,
             # printed rho and +/- are each rounded to 3 decimals: allow 0.0005 for each
             "within_paper_pm_rounding_aware": abs(d) <= pm_p + 0.001 + 1e-12,
             "within_0.05": abs(d) <= 0.05,
             "ours_pm_trace_cluster_bootstrap": round(cand["pm_trace_cluster_bootstrap"], 4),
+            "ours_pm_checkpoint_bootstrap": round(cand["pm_checkpoint_bootstrap"], 4),
             "within_combined_cluster_pm": abs(d) <= math.hypot(pm_p, cand["pm_trace_cluster_bootstrap"]),
+            # E16 (approved, post hoc): row consistent iff |d| <= sqrt(pm_paper^2 + pm_E13^2)
+            "e16_row_status": ("PASS" if abs(d) <= math.hypot(pm_p, cand["pm_trace_cluster_bootstrap"])
+                               else "FAIL"),
             "n_checkpoints": n_prim,
             "rho_pooled_none": round(arm_rhos["pooled_none"][i], 6),
             "rho_pooled_drop5": round(arm_rhos["pooled_drop5"][i], 6),
@@ -381,6 +378,31 @@ def main(argv=None) -> int:
             "rho_pooled_err0.70": round(arm_rhos["pooled_err0.70"][i], 6),
         })
     _write_csv(out / "table1_comparison.csv", comp)
+
+    n_pass = sum(c["e16_row_status"] == "PASS" for c in comp)
+    prim_summary = next(s for s in summaries if s["arm"] == "primary_pooled_err0.60")
+    cross_bin = {}
+    for fam in ("ConfECE", "ConfCE", "ConfCEcorr", "LinCEcw"):
+        ours = [c["ours_rho"] for c in comp if c["family"] == fam and c["a"] != "err"]
+        paper_v = [c["paper_rho"] for c in comp if c["family"] == fam and c["a"] != "err"]
+        cross_bin[fam] = {"ours_mean": float(np.mean(ours)), "paper_mean": float(np.mean(paper_v))}
+    truthful = min(cross_bin[f]["ours_mean"] for f in ("ConfCEcorr", "LinCEcw"))
+    non_truthful = max(cross_bin[f]["ours_mean"] for f in ("ConfECE", "ConfCE"))
+    verdict = {
+        "rule": "E16 (approved 2026-12-12, post hoc): row consistent iff |delta| <= "
+                "sqrt(pm_paper^2 + pm_E13^2); table reproduced iff >= 20/24 rows consistent",
+        "rows_consistent": n_pass,
+        "rows_within_printed_pm_strict": int(prim_summary["within_pm"]),
+        "rows_within_printed_pm_rounding_aware": int(prim_summary["within_pm_rounding_aware"]),
+        "quantitative_verdict": "REPRODUCED" if n_pass >= 20 else "NOT REPRODUCED",
+        "qualitative_check": {
+            "claim": "truthful errors agree across bin counts more than non-truthful ones "
+                     "(Table 1 caption, p22)",
+            "mean_cross_bin_rho_by_family": cross_bin,
+            "holds_in_reproduction": bool(truthful > non_truthful),
+        },
+    }
+    (out / "e16_verdict.json").write_text(json.dumps(verdict, indent=2) + "\n")
 
     _figures(out / "figures", comp, summaries, cand_rows)
 
@@ -397,10 +419,14 @@ def main(argv=None) -> int:
         "primary_protocol": primary.describe(),
         "decisions_sha256": digest,
         "unresolved_decisions": sorted(protocol.UNRESOLVED_DECISIONS),
-        "uncertainty_in_primary_table": None,
+        "uncertainty_in_primary_table": {
+            "method": uncertainty.PRIMARY_METHOD, "z": uncertainty.Z, "n_boot": args.n_boot,
+            "seed": BOOT_SEED, "generator": "numpy default_rng([seed, row_index])",
+            "column": "ours_pm_trace_cluster_bootstrap", "approved": "E13, 2026-12-12",
+        },
         "stage9_input": stage9,
-        "note": ("E13 open: no ± here is attributed to the paper; bootstrap/analytic ± are "
-                 "diagnostics for the E13 investigation only."),
+        "note": ("No ± here is attributed to the paper. The E13 interval is the project's "
+                 "approved convention; the other ± columns are E13 diagnostics."),
         "versions": {"python": platform.python_version(), "numpy": np.__version__,
                      "scipy": scipy.__version__},
     }

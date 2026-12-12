@@ -80,14 +80,17 @@ checkpoint enters the pool only if its test classification error is `<= 0.6`.
 Appendix F (p22) confirms warm-up epochs are filtered by classification error
 but gives no threshold; 0.6 is our operational choice. `--warmup none` and
 `--warmup drop_first:<n>` remain as sensitivity arms. No uncertainty interval
-is emitted (E13 open).
+is emitted by the drivers; E13 intervals (trace-cluster bootstrap, approved 2026-12-12) are
+computed by `experiments/final_analysis.py`.
 
 ## Final results (Stage 10)
 
-`results/final/` holds the final package: `reproduction_report.md` (verdict: not reproduced
-quantitatively, qualitative pattern reproduced), `table1_comparison.csv` (all 24 rows under the
-approved protocol, with sensitivity columns), `methodology_decisions.md` (approved protocol and
-E13-E16 dossiers), `reproducibility_instructions.md` and `PROJECT_STATE.json` (artifact hashes).
+`results/final/` holds the final, audited package: `reproduction_report.md` (verdict: not
+reproduced quantitatively, qualitative pattern reproduced), `table1_comparison.csv` (all 24 rows
+under the approved protocol, E13 ± and E16 status), `methodology_decisions.md` (E1-E16, all
+approved), `reproducibility_instructions.md`, `PROJECT_STATE.json` (artifact hashes), `e2e/`
+(end-to-end re-run from the 4,000 checkpoints), `audit/` (independent verification) and
+`archive/` (superseded versions).
 
 ## Scope and non-goals
 

@@ -73,9 +73,31 @@ def test_protocol_yaml_open_decisions_match_code():
     assert tuple(PROTO["pooling"]["options"]) == E.AGGREGATIONS
     assert PROTO["pooling"]["asserted"] is False
     assert PROTO["warmup"]["default"] == P.DEFAULT_WARMUP_SPEC
-    assert PROTO["uncertainty"]["status"] == "not_implemented"
-    assert set(P.UNRESOLVED_DECISIONS) == {"E13", "E14", "E15", "E16"}
-    assert not ({"E13", "E14", "E15", "E16"} & set(d))
+    assert P.UNRESOLVED_DECISIONS == {}
+
+
+def test_protocol_yaml_e13_to_e16_match_code():
+    from src import uncertainty as U
+
+    d = PROTO["decisions"]
+    for e_id in ("E13", "E14", "E15", "E16"):
+        assert d[e_id]["status"] == "approved", e_id
+        assert str(d[e_id]["approved_on"]) == "2026-12-12"
+        assert d[e_id]["label"].startswith("project_convention")
+        assert d[e_id]["rationale"] and d[e_id]["evidence"] and d[e_id]["alternatives"]
+        assert P.DECISION_STATUS[e_id][0] == "approved"
+    assert d["E16"]["label"] == "project_convention_post_hoc"
+    u = d["E13"]["uncertainty"]
+    assert u["primary"] == U.PRIMARY_METHOD == P.ProtocolConfig().uncertainty
+    assert u["sensitivity"] == "checkpoint_bootstrap"
+    assert (u["z"], u["n_boot"], u["seed"]) == (U.Z, U.N_BOOT, U.BOOT_SEED)
+    assert tuple(PROTO["uncertainty"]["methods"]) == P.UNCERTAINTY_METHODS == U.METHODS
+    g = d["E14"]["gates"]
+    assert g["c3_rel_tol"] == 1e-9 and g["c7_violations"] == 0
+    assert g["temperature_gtol"] == C.DEFAULT_GTOL
+    r = d["E16"]["rule"]
+    assert r["rows_needed"] == 20 and r["of"] == 24
+    assert PROTO["decisions_digest"] == P.DECISIONS_SHA256
 
 
 def test_protocol_yaml_real_data_contract_matches_paper_constants():

@@ -366,13 +366,18 @@ def test_b5_digest_is_a_literal_in_the_source():
          '"per-trace mean Spearman is the primary aggregation; pooled kept as sensitivity "'),
         ('"warm-up: drop checkpoints with test classification error above 0.6 "',
          '"warm-up: drop checkpoints with test classification error above 0.5 "'),
+        # E13-E16 joined the pinned set on 2026-12-12 (owner's authorisation).
+        ('"(B=2000, seed 20261212, per-row generator) is primary; the checkpoint-iid "',
+         '"(B=200, seed 20261212, per-row generator) is primary; the checkpoint-iid "'),
+        ('"pm_E13^2); table reproduced iff >= 20/24 rows consistent; strict "',
+         '"pm_E13^2); table reproduced iff >= 12/24 rows consistent; strict "'),
     ],
 )
 def test_b5_source_edit_of_an_approved_decision_is_detected(old, new):
     source = (ROOT / "src" / "protocol.py").read_text()
     assert old in source
     edited = _load_protocol_from_source(source.replace(old, new, 1), "protocol_edited")
-    with pytest.raises(edited.ProtocolDrift, match="E1-E12 changed"):
+    with pytest.raises(edited.ProtocolDrift, match="E1-E16 changed"):
         edited.verify_decisions()
 
 
