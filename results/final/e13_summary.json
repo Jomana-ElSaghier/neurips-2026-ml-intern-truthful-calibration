@@ -1,0 +1,170 @@
+{
+  "paper_statement": "Table 1 caption (appendix.tex l.926, PDF p22): 'The reported \u00b1 values denote 1.96 standard deviations for confidence estimation.'",
+  "n_primary": 3210,
+  "kept_by_threshold": {
+    "0.3": 242,
+    "0.31": 374,
+    "0.32": 460,
+    "0.33": 670,
+    "0.34": 1020,
+    "0.35": 1210,
+    "0.36": 1407,
+    "0.37": 1522,
+    "0.38": 1636,
+    "0.39": 1804,
+    "0.4": 1929,
+    "0.41": 1972,
+    "0.42": 2097,
+    "0.43": 2214,
+    "0.44": 2316,
+    "0.45": 2468,
+    "0.46": 2572,
+    "0.47": 2639,
+    "0.48": 2715,
+    "0.49": 2748,
+    "0.5": 2768,
+    "0.51": 2800,
+    "0.52": 2855,
+    "0.53": 2942,
+    "0.54": 3027,
+    "0.55": 3059,
+    "0.56": 3116,
+    "0.57": 3161,
+    "0.58": 3181,
+    "0.59": 3196,
+    "0.6": 3210,
+    "0.61": 3222,
+    "0.62": 3232,
+    "0.63": 3274,
+    "0.64": 3314,
+    "0.65": 3337,
+    "0.66": 3408,
+    "0.67": 3429,
+    "0.68": 3441,
+    "0.69": 3447,
+    "0.7": 3499,
+    "0.71": 3534,
+    "0.72": 3544,
+    "0.73": 3561,
+    "0.74": 3638,
+    "0.75": 3651,
+    "0.76": 3662,
+    "0.77": 3678,
+    "0.78": 3687,
+    "0.79": 3707,
+    "0.8": 3773,
+    "0.81": 3790,
+    "0.82": 3808,
+    "0.83": 3820,
+    "0.84": 3828,
+    "0.85": 3842,
+    "0.86": 3848,
+    "0.87": 3852,
+    "0.88": 3913,
+    "0.89": 3935,
+    "0.9": 3943,
+    "0.91": 3957,
+    "0.92": 3962,
+    "0.93": 3967,
+    "0.94": 3974,
+    "0.95": 3978,
+    "0.96": 3980,
+    "0.97": 3984,
+    "0.98": 3988,
+    "0.99": 3996,
+    "1.0": 4000
+  },
+  "fisher_point_N_within": {
+    "median": 3530.0685821898414,
+    "min": 3321.6733684531832,
+    "max": 3655.9898225009765,
+    "rows_used": 15
+  },
+  "threshold_matching_median_fisher_N": 0.71,
+  "fieller_median_N": 3741.692697121232,
+  "threshold_matching_median_fieller_N": 0.8,
+  "feasibility": [
+    {
+      "formula": "fisher_delta",
+      "column": "within",
+      "n_feasible": 0,
+      "n_min": "",
+      "n_max": ""
+    },
+    {
+      "formula": "fisher_delta",
+      "column": "cross",
+      "n_feasible": 93,
+      "n_min": 3685,
+      "n_max": 3777
+    },
+    {
+      "formula": "fieller_1.06",
+      "column": "within",
+      "n_feasible": 0,
+      "n_min": "",
+      "n_max": ""
+    },
+    {
+      "formula": "fieller_1.06",
+      "column": "cross",
+      "n_feasible": 99,
+      "n_min": 3905,
+      "n_max": 4003
+    },
+    {
+      "formula": "bonett_wright",
+      "column": "within",
+      "n_feasible": 0,
+      "n_min": "",
+      "n_max": ""
+    },
+    {
+      "formula": "bonett_wright",
+      "column": "cross",
+      "n_feasible": 0,
+      "n_min": "",
+      "n_max": ""
+    },
+    {
+      "formula": "t_style",
+      "column": "within",
+      "n_feasible": 0,
+      "n_min": "",
+      "n_max": ""
+    },
+    {
+      "formula": "t_style",
+      "column": "cross",
+      "n_feasible": 0,
+      "n_min": "",
+      "n_max": ""
+    },
+    {
+      "formula": "naive_sqrt_n",
+      "column": "within",
+      "n_feasible": 0,
+      "n_min": "",
+      "n_max": ""
+    },
+    {
+      "formula": "naive_sqrt_n",
+      "column": "cross",
+      "n_feasible": 93,
+      "n_min": 3682,
+      "n_max": 3774
+    }
+  ],
+  "bootstrap": {
+    "seed": 20261212,
+    "n_boot": 2000
+  },
+  "median_ratio_candidate_over_paper_pm": {
+    "pm_fisher_ours": 0.9184442770147648,
+    "pm_checkpoint_bootstrap": 0.9296173314450467,
+    "pm_trace_cluster_bootstrap": 4.782576723376675,
+    "pm_per_trace_sd": 15.050805202308542,
+    "pm_per_trace_se": 2.5811917974514262,
+    "pm_fisher_at_paper_rho": 1.0487149815967431
+  }
+}

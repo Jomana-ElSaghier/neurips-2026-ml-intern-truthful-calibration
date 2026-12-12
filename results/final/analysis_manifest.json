@@ -1,0 +1,48 @@
+{
+  "script": "experiments/final_analysis.py",
+  "input": {
+    "path_in_dataset": "results/table1/pooled_none/metrics.csv",
+    "dataset": "JomanaElsaghier/s7-cifar100-table1-checkpoints",
+    "dataset_revision": "3f6d77e96ebb9e6ec06d9d1a1c5223af888ef79b",
+    "size": 1365123,
+    "sha256": "653e7f7634563a9b8c3ada5342441ad122fc077772c4b68fbe50fe3fae3f7099",
+    "git_blob_sha1": "153b053a5f0c40643978f5524c63f186f342b31a"
+  },
+  "n_checkpoints_in_input": 4000,
+  "primary_protocol": {
+    "aggregation": "pooled",
+    "warmup": {
+      "kind": "err_threshold",
+      "drop_first": 0,
+      "max_err": 0.6,
+      "is_assumption": false,
+      "note": "E12 approved 2026-12-12: drop checkpoints with test classification error above 0.6; the threshold is a team convention, not the authors'"
+    },
+    "uncertainty": null,
+    "tie_policy": "seeded_uniform",
+    "seed": 0,
+    "bin_counts": [
+      5,
+      20,
+      2000
+    ]
+  },
+  "decisions_sha256": "e456be51cee7f20a4062ca5020085168fa720019a6cc6830b29fbcda83d1d8c4",
+  "unresolved_decisions": [
+    "E13",
+    "E14",
+    "E15",
+    "E16"
+  ],
+  "uncertainty_in_primary_table": null,
+  "stage9_input": {
+    "sha256": "9d60158d6eb96564618c2f156835cc1a019e2ed64ce102f5f6f242a06492679e",
+    "git_blob_sha1": "c95cdd9beae193bf819bb14a2dcc4b35caf15202"
+  },
+  "note": "E13 open: no \u00b1 here is attributed to the paper; bootstrap/analytic \u00b1 are diagnostics for the E13 investigation only.",
+  "versions": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  }
+}
